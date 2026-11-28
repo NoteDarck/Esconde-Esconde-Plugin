@@ -2,7 +2,7 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.3.7 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o rastreamento moderno de jogadores e desativa as habilidades extras por padrão. O combate agora usa armas especiais e vários golpes antes da captura.
+A versão 1.3.8 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o rastreamento moderno de jogadores e desativa as habilidades extras por padrão. O combate agora usa armas especiais e vários golpes antes da captura.
 
 ## Requisitos
 
@@ -12,7 +12,7 @@ A versão 1.3.7 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.3.7-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.3.8-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -59,13 +59,14 @@ O comando `/esconde iniciar <arena>` continua disponível para administradores, 
 1. Os jogadores entram em uma arena em estado `WAITING`.
 2. O administrador inicia a contagem `STARTING`.
 3. Confira se a arena está pronta com `/esconde arena listar` e se aparece `pronta: true`.
-4. Em cada rodada acontece o `ROLE_SELECTION`; por padrão, um procurador é sorteado.
+4. No primeiro round acontece o `ROLE_SELECTION`: a roleta visual sorteia os procuradores e mostra a função escolhida antes do teleporte.
 5. Os escondedores recebem 30 segundos de preparação e os procuradores ficam cegos e presos ao spawn.
 6. Em `HUNTING`, os procuradores são liberados e têm dez minutos para encontrar os escondedores.
 7. Cada escondedor suporta cinco golpes por padrão. Cada golpe reduz a vida real do jogador e mostra os corações restantes; somente o golpe final o transforma em procurador. A regeneração é bloqueada durante a partida para que a vida represente corretamente os golpes restantes. A captura por dano instantâneo pode ser reativada na configuração.
 8. A partida tem três rodadas por padrão. O placar de rodadas é mostrado na scoreboard.
-9. Os escondedores vencem uma rodada se pelo menos um sobreviver ao tempo; os procuradores vencem se capturarem todos.
-10. Ao fim das rodadas, todos são restaurados ao inventário, gamemode e localização originais.
+9. Nos rounds seguintes não há novo sorteio: o primeiro escondedor capturado no round anterior é o procurador do próximo round. Se ninguém for capturado, o procurador anterior é mantido.
+10. Os escondedores vencem uma rodada se pelo menos um sobreviver ao tempo; os procuradores vencem se capturarem todos.
+11. Ao fim das rodadas, todos são restaurados ao inventário, gamemode e localização originais.
 
 ## Mecânicas inspiradas no TazerCraft
 
@@ -119,7 +120,19 @@ arenas:
       hide-nametags: true
 ```
 
-`hunters` define a quantidade de procuradores sorteados no início de cada rodada. `hider-hits` define quantos golpes o escondedor aguenta. `rounds` e `round-seconds` controlam a duração da partida. `enabled: false` impede novas entradas na arena. Com `catch-by-damage: false`, o padrão é a captura após os golpes configurados; as outras habilidades permanecem desligadas.
+`hunters` define a quantidade de procuradores sorteados no primeiro round. `hider-hits` define quantos golpes o escondedor aguenta. `rounds` e `round-seconds` controlam a duração da partida. `enabled: false` impede novas entradas na arena. Com `catch-by-damage: false`, o padrão é a captura após os golpes configurados; as outras habilidades permanecem desligadas.
+
+A roleta é configurada globalmente no mesmo `config.yml`:
+
+```yaml
+role-roulette:
+  enabled: true
+  duration-ticks: 100 # duração da animação; 100 ticks = 5 segundos
+  interval-ticks: 8  # troca da lã central; 8 ticks = 0,4 segundo
+  reveal-ticks: 30   # tempo mostrando a função escolhida; 30 ticks = 1,5 segundo
+```
+
+Ela é executada somente no primeiro round de cada partida. Para deixar a animação mais lenta, aumente `duration-ticks` e/ou `interval-ticks`.
 
 ## PvP, seleção de arenas e itens após a partida
 
@@ -324,12 +337,12 @@ A auditoria confirmou que o projeto já possui arenas independentes, persistênc
 
 A entrada de espectadores básica está implementada, mas esta versão ainda não possui a GUI própria de seleção de jogadores, itens configuráveis de espectador, target em primeira pessoa ou scoreboard separado de espectador. Esses pontos devem ser tratados como trabalho futuro, não como funcionalidades concluídas. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
 
-## Release 1.3.7
+## Release 1.3.8
 
-O release compilado está em `release/Esconde-Esconde-1.3.7-paper-26.2-release.jar`. O SHA-256 do arquivo é:
+O release compilado está em `release/Esconde-Esconde-1.3.8-paper-26.2-release.jar`. O SHA-256 do arquivo é:
 
 ```text
-82e1558b7baf440a7ec7429ecce14ac6be489617965d1ffc61308427877ef514
+bf329b06910c448f4288ee754736221cdf34d497d111c48e64f7527eacbc9936
 ```
 
 ## Verificação desta revisão

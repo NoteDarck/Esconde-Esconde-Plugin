@@ -3,6 +3,15 @@ arenas: {}
 settings:
   clear-inventory-on-join: true
   restore-players-after-game: true
+role-roulette:
+  # O sorteio visual acontece somente no primeiro round da partida.
+  enabled: true
+  # Tempo total da animação, em ticks. 100 ticks = 5 segundos.
+  duration-ticks: 100
+  # Intervalo entre as trocas da lã central. 8 ticks = 0,4 segundo.
+  interval-ticks: 8
+  # Tempo mostrando a função escolhida antes de fechar a tela. 30 ticks = 1,5 segundo.
+  reveal-ticks: 30
 spectator-settings:
   enabled: true
   allow-join-during-game: true
