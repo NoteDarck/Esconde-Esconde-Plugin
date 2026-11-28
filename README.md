@@ -2,7 +2,7 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.3.8 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o rastreamento moderno de jogadores e desativa as habilidades extras por padrão. O combate agora usa armas especiais e vários golpes antes da captura.
+A versão 1.3.9 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o rastreamento moderno de jogadores e desativa as habilidades extras por padrão. O combate agora usa armas especiais e vários golpes antes da captura.
 
 ## Requisitos
 
@@ -12,7 +12,7 @@ A versão 1.3.8 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.3.8-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.3.9-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -71,6 +71,7 @@ O comando `/esconde iniciar <arena>` continua disponível para administradores, 
 ## Mecânicas inspiradas no TazerCraft
 
 - Identificação visual: procuradores usam armadura de couro vermelha e escondedores usam armadura verde.
+- No TAB, os jogadores aparecem com suas equipes: `[PEGADOR]` em vermelho ou `[ESCONDEDOR]` em verde.
 - Procuradores recebem uma vara de blaze com Repulsão II.
 - Escondedores recebem um stick com Repulsão X.
 - A barra moderna de localização (`locator_bar`) é desligada nos mundos do servidor, e a bússola não é mais entregue. O brilho dos jogadores também é removido.
@@ -337,12 +338,12 @@ A auditoria confirmou que o projeto já possui arenas independentes, persistênc
 
 A entrada de espectadores básica está implementada, mas esta versão ainda não possui a GUI própria de seleção de jogadores, itens configuráveis de espectador, target em primeira pessoa ou scoreboard separado de espectador. Esses pontos devem ser tratados como trabalho futuro, não como funcionalidades concluídas. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
 
-## Release 1.3.8
+## Release 1.3.9
 
-O release compilado está em `release/Esconde-Esconde-1.3.8-paper-26.2-release.jar`. O SHA-256 do arquivo é:
+O release compilado está em `release/Esconde-Esconde-1.3.9-paper-26.2-release.jar`. O SHA-256 do arquivo é:
 
 ```text
-bf329b06910c448f4288ee754736221cdf34d497d111c48e64f7527eacbc9936
+dbd93ea465b6034a6dabd1bd16375887882c8493fb7271786c8907c00d84a70b
 ```
 
 ## Verificação desta revisão

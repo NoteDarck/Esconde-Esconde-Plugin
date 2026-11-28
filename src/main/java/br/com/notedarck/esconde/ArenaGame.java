@@ -238,7 +238,21 @@ public final class ArenaGame {
     private void firework(Player p, Color color){if(!arena.fireworks()||p.getWorld()==null)return;Firework f=p.getWorld().spawn(p.getLocation(),Firework.class);FireworkMeta m=f.getFireworkMeta();m.addEffect(FireworkEffect.builder().withColor(color).with(FireworkEffect.Type.BALL_LARGE).flicker(true).trail(true).build());m.setPower(0);f.setFireworkMeta(m);}
     public boolean translocate(Player p){ if(state != State.HIDING && state != State.HUNTING || role(p.getUniqueId()) != Role.HIDER || !arena.translocation() || translocations.getOrDefault(p.getUniqueId(),0) >= 1) return false; Location a=arena.pos1(),b=arena.pos2(); if(a==null||b==null) return false; double x=Math.min(a.getX(),b.getX())+1+random.nextDouble()*Math.max(1,Math.abs(a.getX()-b.getX())-2); double z=Math.min(a.getZ(),b.getZ())+1+random.nextDouble()*Math.max(1,Math.abs(a.getZ()-b.getZ())-2); Location target=new Location(a.getWorld(),x,a.getY()+1,z,p.getLocation().getYaw(),p.getLocation().getPitch()); p.teleport(target); translocations.put(p.getUniqueId(),1); removeConfiguredItem(p, "hider-teleport"); p.sendTitle("§dTRANSLOCAÇÃO","§fVocê mudou de esconderijo",2,25,5); firework(p,Color.FUCHSIA); return true; }
     private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);p.sendActionBar("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());ScoreboardManager sm=Bukkit.getScoreboardManager();if(sm==null)continue;Scoreboard board=sm.getNewScoreboard();
-        if (arena.hideNametags()) { Team team = board.registerNewTeam("esconde_names"); team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER); team.setNameTagVisibility(NameTagVisibility.NEVER); for (Player target : online()) team.addEntry(target.getName()); }
+        Team huntersTeam = board.registerNewTeam("esconde_hunters");
+        Team hidersTeam = board.registerNewTeam("esconde_hiders");
+        huntersTeam.setPrefix("§c[PEGADOR] §f");
+        hidersTeam.setPrefix("§a[ESCONDEDOR] §f");
+        huntersTeam.setColor(ChatColor.RED);
+        hidersTeam.setColor(ChatColor.GREEN);
+        Team.OptionStatus nametagStatus = arena.hideNametags() ? Team.OptionStatus.NEVER : Team.OptionStatus.ALWAYS;
+        huntersTeam.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus);
+        hidersTeam.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus);
+        huntersTeam.setNameTagVisibility(arena.hideNametags() ? NameTagVisibility.NEVER : NameTagVisibility.ALWAYS);
+        hidersTeam.setNameTagVisibility(arena.hideNametags() ? NameTagVisibility.NEVER : NameTagVisibility.ALWAYS);
+        for (Player target : online()) {
+            Team roleTeam = role(target.getUniqueId()) == Role.HUNTER ? huntersTeam : hidersTeam;
+            roleTeam.addEntry(target.getName());
+        }
         Objective o=board.registerNewObjective("esconde","dummy","§6§l"+arena.id().toUpperCase());o.setDisplaySlot(DisplaySlot.SIDEBAR);int n=8;o.getScore("§7----------------").setScore(n--);o.getScore("§fRodada: §e"+round+"/"+arena.rounds()).setScore(n--);o.getScore("§fTempo: §e"+format(remaining)).setScore(n--);o.getScore("§cProcuradores: §f"+hunters()).setScore(n--);o.getScore("§aEscondidos: §f"+hiders()).setScore(n--);o.getScore("§7Placar: §f"+hunterWins+" x "+hiderWins).setScore(n--);o.getScore("§7----------------").setScore(n--);p.setScoreboard(board);}}
     private String stateName(){return switch(state){case WAITING->"Aguardando";case STARTING->"Iniciando";case ROLE_SELECTION->"Sorteio";case HIDING->"Escondendo";case HUNTING->"Procurando";case ROUND_ENDING->"Próxima rodada";case GAME_ENDING->"Finalizando";};}
     private String format(int s){return String.format("%02d:%02d",Math.max(0,s)/60,Math.max(0,s)%60);}
