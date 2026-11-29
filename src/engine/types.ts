@@ -89,6 +89,7 @@ export interface SpectatorSettings {
 export interface GlobalSettings {
   clearInventoryOnJoin: boolean;
   restorePlayersAfterGame: boolean;
+  joinCooldownSeconds: number;
   roleRoulette: RoleRouletteConfig;
   spectatorSettings: SpectatorSettings;
   messages: Record<string, string>;

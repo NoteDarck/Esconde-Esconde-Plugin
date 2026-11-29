@@ -91,6 +91,7 @@ export function App() {
   const [selectedArenaId, setSelectedArenaId] = useState<string>(DEFAULT_ARENAS[0].id);
   const [humanPlayerId, setHumanPlayerId] = useState<string>('player-local');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [joinCooldownLeft, setJoinCooldownLeft] = useState<number>(0);
   const [logs, setLogs] = useState<ConsoleLogEntry[]>(() => [
     {
       id: 'boot-1',
@@ -110,6 +111,7 @@ export function App() {
   const settingsRef = useRef(settings);
   const sessionsRef = useRef(sessions);
   const humanIdRef = useRef(humanPlayerId);
+  const joinCooldownUntilRef = useRef<number>(0);
 
   arenasRef.current = arenas;
   settingsRef.current = settings;
@@ -138,6 +140,32 @@ export function App() {
       soundEngine.enabled = next;
       return next;
     });
+  }, []);
+
+  const triggerJoinCooldown = useCallback(() => {
+    const secs = Math.max(0, settingsRef.current.joinCooldownSeconds);
+    if (secs <= 0) {
+      joinCooldownUntilRef.current = 0;
+      setJoinCooldownLeft(0);
+      return;
+    }
+    joinCooldownUntilRef.current = Date.now() + secs * 1000;
+    setJoinCooldownLeft(secs);
+  }, []);
+
+  const updateJoinCooldownSeconds = useCallback((seconds: number) => {
+    const clamped = Math.max(0, Math.min(300, Math.round(seconds)));
+    setSettings((prev) => ({ ...prev, joinCooldownSeconds: clamped }));
+    if (clamped === 0) {
+      joinCooldownUntilRef.current = 0;
+      setJoinCooldownLeft(0);
+    } else if (joinCooldownUntilRef.current > Date.now()) {
+      const maxUntil = Date.now() + clamped * 1000;
+      if (joinCooldownUntilRef.current > maxUntil) {
+        joinCooldownUntilRef.current = maxUntil;
+        setJoinCooldownLeft(clamped);
+      }
+    }
   }, []);
 
   // Begin round logic (mirrors ArenaGame.beginRound)
@@ -424,6 +452,12 @@ export function App() {
   // 1-second server game ticker (mirrors ArenaGame.runTicker)
   useEffect(() => {
     const timer = window.setInterval(() => {
+      const cooldownRem = Math.max(
+        0,
+        Math.ceil((joinCooldownUntilRef.current - Date.now()) / 1000)
+      );
+      setJoinCooldownLeft((prevLeft) => (prevLeft !== cooldownRem ? cooldownRem : prevLeft));
+
       setSessions((prev) => {
         let changed = false;
         const next: Record<string, ArenaSession> = { ...prev };
@@ -555,6 +589,14 @@ export function App() {
             }
           } else if (s.state === 'GAME_ENDING') {
             if (s.remainingSeconds <= 0) {
+              const humanWasHere =
+                s.players.some((p) => p.id === humanIdRef.current) ||
+                s.spectators.some((p) => p.id === humanIdRef.current);
+              if (humanWasHere && settingsRef.current.joinCooldownSeconds > 0) {
+                joinCooldownUntilRef.current =
+                  Date.now() + settingsRef.current.joinCooldownSeconds * 1000;
+                setJoinCooldownLeft(settingsRef.current.joinCooldownSeconds);
+              }
               if (arena.mechanics.hideNametags) {
                 for (const pl of s.players) {
                   appendLog(`&8[team] &7/team leave ${pl.name}`, 'PLUGIN', arena.id);
@@ -882,6 +924,7 @@ export function App() {
       }
 
       if (leftArenaId && !silent) {
+        triggerJoinCooldown();
         appendLog(
           formatMessage(settingsRef.current, 'left', { arena: leftArenaId }),
           'ACTION',
@@ -890,11 +933,24 @@ export function App() {
       }
       return leftArenaId !== null;
     },
-    [appendLog, endRoundInSession]
+    [appendLog, endRoundInSession, triggerJoinCooldown]
   );
 
   const joinHumanToArena = useCallback(
     (arenaId: string, autoPopulateBotIfEmpty = true) => {
+      const cooldownRem = Math.max(
+        0,
+        Math.ceil((joinCooldownUntilRef.current - Date.now()) / 1000)
+      );
+      if (cooldownRem > 0) {
+        setJoinCooldownLeft(cooldownRem);
+        appendLog(
+          formatMessage(settingsRef.current, 'join-cooldown', { time: cooldownRem }),
+          'COMMAND'
+        );
+        return;
+      }
+
       const arena = arenasRef.current.find((a) => a.id.toLowerCase() === arenaId.toLowerCase());
       if (!arena) {
         appendLog(formatMessage(settingsRef.current, 'no-arena'), 'COMMAND');
@@ -1521,6 +1577,7 @@ export function App() {
         appendLog('&f/esconde sair &7- sair da arena atual', 'COMMAND');
         appendLog('&f/esconde status [arena] &7- ver partidas', 'COMMAND');
         appendLog('&e/esconde iniciar <arena> &7| &e/esconde parar <arena>', 'COMMAND');
+        appendLog('&e/esconde espera <segundos> &7- tempo de espera p/ entrar', 'COMMAND');
         appendLog('&e/esconde arena listar|criar|remover|info|set|clear <arena> [ponto|all]', 'COMMAND');
         appendLog('&e/esconde placeholder <texto> &7- testar %esconde_players_<arena>%', 'COMMAND');
         appendLog('&e/esconde reload', 'COMMAND');
@@ -1677,6 +1734,24 @@ export function App() {
         return;
       }
 
+      if (sub === 'espera' || sub === 'cooldown') {
+        const parsed = Number(args[1]);
+        if (!args[1] || !Number.isFinite(parsed) || parsed < 0) {
+          appendLog(
+            `&eTempo de espera atual para entrar na arena: &f${settingsRef.current.joinCooldownSeconds}s&e. Uso: &f/esconde espera <segundos>`,
+            'COMMAND'
+          );
+          return;
+        }
+        const secs = Math.max(0, Math.min(300, Math.round(parsed)));
+        updateJoinCooldownSeconds(secs);
+        appendLog(
+          `&aTempo de espera para entrar na arena definido para &f${secs}s&a.`,
+          'COMMAND'
+        );
+        return;
+      }
+
       if (sub === 'reload') {
         const anyActive = Object.values(sessionsRef.current).some((s) => s.state !== 'WAITING');
         if (anyActive) {
@@ -1699,6 +1774,7 @@ export function App() {
       leavePlayerById,
       removeArena,
       updateArena,
+      updateJoinCooldownSeconds,
     ]
   );
 
@@ -1761,15 +1837,16 @@ export function App() {
             ) : (
               <button
                 type="button"
+                disabled={joinCooldownLeft > 0}
                 onClick={() => {
                   const target =
                     selectBestArena(arenas, sessions, settings) ?? selectedArenaId;
                   joinHumanToArena(target, true);
                   setActiveTab('simulator');
                 }}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 transition-colors whitespace-nowrap shrink-0"
+                className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 tabular-nums"
               >
-                Entrar na Partida
+                {joinCooldownLeft > 0 ? `Aguarde ${joinCooldownLeft}s` : 'Entrar na Partida'}
               </button>
             )}
           </div>
@@ -1802,6 +1879,7 @@ export function App() {
             onSpectatorNextMap={handleSpectatorNextMap}
             onControlPlayer={handleControlPlayer}
             onOpenMapsTab={() => setActiveTab('arenas')}
+            joinCooldownLeft={joinCooldownLeft}
           />
         )}
 
@@ -1819,6 +1897,8 @@ export function App() {
               setSelectedArenaId(id);
               setActiveTab('simulator');
             }}
+            joinCooldownSeconds={settings.joinCooldownSeconds}
+            onUpdateJoinCooldown={updateJoinCooldownSeconds}
           />
         )}
 

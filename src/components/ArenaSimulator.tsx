@@ -51,6 +51,7 @@ interface ArenaSimulatorProps {
   onSpectatorNextMap: () => void;
   onControlPlayer: (playerId: string) => void;
   onOpenMapsTab: () => void;
+  joinCooldownLeft: number;
 }
 
 export const ArenaSimulator: React.FC<ArenaSimulatorProps> = ({
@@ -76,6 +77,7 @@ export const ArenaSimulator: React.FC<ArenaSimulatorProps> = ({
   onSpectatorNextMap,
   onControlPlayer,
   onOpenMapsTab,
+  joinCooldownLeft,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keysPressed = useRef<Set<string>>(new Set());
@@ -506,11 +508,11 @@ export const ArenaSimulator: React.FC<ArenaSimulatorProps> = ({
               {(session.state === 'WAITING' || session.state === 'STARTING') ? (
                 <button
                   onClick={() => onJoinHuman(arena.id)}
-                  disabled={!ready || session.players.length >= arena.maxPlayers}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+                  disabled={!ready || session.players.length >= arena.maxPlayers || joinCooldownLeft > 0}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 tabular-nums"
                 >
                   <Users className="w-3.5 h-3.5" />
-                  Entrar na Arena
+                  {joinCooldownLeft > 0 ? `Aguarde ${joinCooldownLeft}s` : 'Entrar na Arena'}
                 </button>
               ) : (
                 <button
@@ -775,10 +777,10 @@ export const ArenaSimulator: React.FC<ArenaSimulatorProps> = ({
                 </p>
                 <button
                   onClick={() => onJoinHuman(arena.id)}
-                  disabled={!ready}
-                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors"
+                  disabled={!ready || joinCooldownLeft > 0}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors tabular-nums"
                 >
-                  Entrar + Adicionar Bots
+                  {joinCooldownLeft > 0 ? `Aguarde ${joinCooldownLeft}s` : 'Entrar + Adicionar Bots'}
                 </button>
               </div>
             ) : (

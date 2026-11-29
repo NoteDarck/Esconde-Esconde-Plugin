@@ -280,6 +280,30 @@ export const ItemsConfigView: React.FC<ItemsConfigViewProps> = ({
             </label>
           </div>
 
+          <div className="pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <label className="block">
+              <span className="block text-[11px] text-slate-400 mb-1">
+                Espera p/ entrar na arena (s)
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={300}
+                value={settings.joinCooldownSeconds}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    joinCooldownSeconds: Math.max(0, Number(e.target.value)),
+                  })
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-100 tabular-nums"
+              />
+            </label>
+            <p className="text-[11px] text-slate-400 pt-4">
+              Define quantos segundos o jogador precisa aguardar após sair antes de entrar novamente (0 = sem espera).
+            </p>
+          </div>
+
           <div className="pt-3 border-t border-slate-800 flex flex-wrap gap-4 text-xs text-slate-300">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input

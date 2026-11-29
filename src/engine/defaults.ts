@@ -3,6 +3,7 @@ import { ArenaDefinition, GlobalSettings, ItemDefinition } from './types';
 export const DEFAULT_SETTINGS: GlobalSettings = {
   clearInventoryOnJoin: true,
   restorePlayersAfterGame: true,
+  joinCooldownSeconds: 5,
   roleRoulette: {
     enabled: true,
     durationTicks: 100,
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: GlobalSettings = {
     'no-arena': '&cNenhuma arena habilitada e pronta foi encontrada.',
     'arena-not-ready': '&cA arena &f%arena% &cainda não está pronta. Falta configurar: &f%missing%&c.',
     'arena-busy': '&eNão foi possível entrar na arena &f%arena%&e. Ela está cheia ou em partida.',
+    'join-cooldown': '&eAguarde &f%time%s &eantes de entrar em uma arena novamente.',
     joined: '&aVocê entrou na arena &f%arena%&a. Jogadores: &f%players%',
     left: '&eVocê saiu da arena &f%arena%&e.',
     starting: '&eA arena &f%arena% &einicia em &f%time%s&e.',

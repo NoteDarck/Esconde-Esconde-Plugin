@@ -24,6 +24,8 @@ interface ArenaManagerViewProps {
   onUpdateArena: (arena: ArenaDefinition) => void;
   onClearAllPoints: (arenaId: string) => { ok: boolean; message: string };
   onOpenSimulator: (arenaId: string) => void;
+  joinCooldownSeconds: number;
+  onUpdateJoinCooldown: (seconds: number) => void;
 }
 
 const POINT_KEYS: { key: SpawnPointKey; label: string; required: boolean }[] = [
@@ -46,6 +48,8 @@ export const ArenaManagerView: React.FC<ArenaManagerViewProps> = ({
   onUpdateArena,
   onClearAllPoints,
   onOpenSimulator,
+  joinCooldownSeconds,
+  onUpdateJoinCooldown,
 }) => {
   const [newArenaName, setNewArenaName] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -284,7 +288,7 @@ export const ArenaManagerView: React.FC<ArenaManagerViewProps> = ({
                   { label: 'Rodadas', field: 'rounds' as const, min: 1, max: 10 },
                   { label: 'Preparação (s)', field: 'preparationSeconds' as const, min: 5, max: 120 },
                   { label: 'Duração Rodada (s)', field: 'roundSeconds' as const, min: 15, max: 900 },
-                  { label: 'Auto-Start (s)', field: 'autoStartSeconds' as const, min: 3, max: 60 },
+                  { label: 'Espera na fila (s)', field: 'autoStartSeconds' as const, min: 3, max: 60 },
                   { label: 'Timer Fogos (s)', field: 'fireworkIntervalSeconds' as const, min: 15, max: 300 },
                 ].map((item) => (
                   <label key={item.field} className="block">
@@ -299,6 +303,23 @@ export const ArenaManagerView: React.FC<ArenaManagerViewProps> = ({
                     />
                   </label>
                 ))}
+                <label className="block">
+                  <span className="block text-[11px] text-slate-400 mb-1">
+                    Espera p/ entrar (s)
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={300}
+                    value={joinCooldownSeconds}
+                    onChange={(e) =>
+                      onUpdateJoinCooldown(
+                        Math.max(0, Math.min(300, Number(e.target.value) || 0))
+                      )
+                    }
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-sm text-slate-100 tabular-nums focus:border-amber-500 focus:outline-none"
+                  />
+                </label>
               </div>
             </div>
 

@@ -66,6 +66,7 @@ export function serializeConfigYml(arenas: ArenaDefinition[], settings: GlobalSe
   lines.push(`  config-version: 3`);
   lines.push(`  clear-inventory-on-join: ${settings.clearInventoryOnJoin}`);
   lines.push(`  restore-players-after-game: ${settings.restorePlayersAfterGame}`);
+  lines.push(`  join-cooldown-seconds: ${settings.joinCooldownSeconds}`);
   lines.push('role-roulette:');
   lines.push(`  enabled: ${settings.roleRoulette.enabled}`);
   lines.push(`  duration-ticks: ${settings.roleRoulette.durationTicks}`);
