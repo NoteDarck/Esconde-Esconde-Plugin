@@ -97,7 +97,7 @@ export function App() {
       id: 'boot-1',
       timestamp: nowStamp(),
       source: 'PLUGIN',
-      text: '&aEsconde-Esconde 1.3.9 ativado com gerenciamento transacional de sessões.',
+      text: '&aEsconde-Esconde 1.4.0 ativado com gerenciamento transacional de sessões.',
     },
     {
       id: 'boot-2',
