@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.5 corrige o **espectador**: ele agora entra no modo `SPECTATOR` de verdade (atravessa blocos, voa livremente e acompanha um jogador ao clicar nele) e, ao sair — pelo comando, pelo item ou por queda do servidor — tem **todo** o estado de espectador desfeito (invisibilidade, voo, colisão e brilho), sem ficar preso invisível depois da partida.
+
 A versão 1.4.4 corrige a entrada de um terceiro jogador durante a contagem inicial (antes ele era recusado como "arena cheia" e nem conseguia assistir) e adiciona na barra de ação do **escondedor** um contador com o tempo restante até ele ficar visível (`glowing`) por não usar fogos de artifício.
 
 A versão 1.4.3 passa a controlar o nick **por arena** (`mechanics.nametag-visibility`): em mapas grandes dá para deixar o nick visível (`always`), em mapas pequenos dá para escondê-lo só do procurador (`hideforotherteams`) ou de todos (`never`). Também corrige as equipes do TAB, que agora persistem com as cores e o prefixo dos times.
@@ -18,7 +20,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.4-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.5-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -351,7 +353,17 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
-A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.5
+
+O release compilado está em `release/Esconde-Esconde-1.4.5-paper-26.2-release.jar`.
+
+### Correções da 1.4.5
+
+- **Espectador preso invisível após sair:** ao sair da partida (comando, item ou queda), o plugin agora desfaz *todo* o estado de espectador — `invisible`, `collidable`, `flying`, `allowFlight`, `glowing`, cegueira e scoreboard — antes de devolver o jogador. Antes, o estado de invisibilidade/voo podia sobrar e o jogador continuava invisível fora da arena.
+- **Espectador atravessa blocos e acompanha jogadores:** o espectador passa a usar o modo `SPECTATOR` real, então atravessa blocos, voa livremente e acompanha um jogador ao clicar nele. Antes era usado `ADVENTURE` + invisibilidade, que não atravessa blocos nem permite seguir jogadores.
+- **Saída garantida como espectador:** `GameManager.leave` passou a localizar a arena pela própria coleção de jogadores/espectadores quando o índice de sessão já foi removido (por exemplo, numa queda do servidor), evitando que o jogador fique preso no estado de espectador.
 
 ## Release 1.4.4
 

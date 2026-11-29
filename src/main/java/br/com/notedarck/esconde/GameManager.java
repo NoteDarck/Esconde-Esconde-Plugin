@@ -117,13 +117,20 @@ public final class GameManager {
     public boolean leave(Player player) {
         if (player == null) return false;
         UUID uuid = player.getUniqueId();
-        String id = membership.get(uuid);
-        ArenaGame game = id == null ? null : game(id);
-        if (game == null) return false;
+        // Usa o índice de sessão; se ele estiver ausente, procura a arena que ainda contém o jogador
+        // para não deixá-lo preso no estado de participante/espectador.
+        ArenaGame game = gameOf(uuid);
+        if (game == null) game = containing(uuid);
+        if (game == null) { membership.remove(uuid); return false; }
         boolean left = game.contains(uuid) ? game.leave(player) : game.leaveSpectator(player);
-        if (!left) return false;
         membership.remove(uuid);
-        return true;
+        return left;
+    }
+
+    /** Procura a arena que ainda referencia o jogador, mesmo sem índice de sessão. */
+    private ArenaGame containing(UUID id) {
+        for (ArenaGame game : games.values()) if (game.contains(id) || game.containsSpectator(id)) return game;
+        return null;
     }
 
     public void start(String id) { ArenaGame g = game(id); if (g != null) g.start(); }

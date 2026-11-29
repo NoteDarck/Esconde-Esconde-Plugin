@@ -55,6 +55,7 @@ public final class ArenaGame {
     public int spectators() { return spectators.size(); }
     public boolean active() { return state != State.WAITING; }
     public boolean contains(UUID id) { return players.contains(id); }
+    public boolean containsSpectator(UUID id) { return spectators.contains(id); }
     public Role role(UUID id) { return roles.get(id); }
     public boolean arenaInside(Location location) { return arena.inside(location); }
     public int hiders() { return (int) roles.values().stream().filter(r -> r == Role.HIDER).count(); }
@@ -99,15 +100,18 @@ public final class ArenaGame {
         spectators.add(id);
         try {
             p.getInventory().clear();
-            p.setGameMode(GameMode.ADVENTURE);
+            // Modo espectador real: atravessa blocos, voa livremente e acompanha jogadores (clique direito).
+            p.setGameMode(GameMode.SPECTATOR);
             p.setInvisible(true);
             p.setCollidable(false);
             p.setAllowFlight(true);
             p.setFlying(true);
+            p.setGlowing(false);
             if (!p.teleport(arena.spectatorSpawn())) throw new IllegalStateException("teleporte para o spawn de espectador retornou false");
             plugin.items().give(p, "spectator-next");
             plugin.items().give(p, "spectator-lobby");
             p.sendMessage(plugin.color("§aVocê entrou como espectador da arena §f" + arena.id() + "§a."));
+            p.sendMessage(plugin.color("§7Você atravessa blocos e pode clicar em um jogador para acompanhá-lo. Para sair use §f/esconde sair§7; para trocar de mapa use §f/esconde entrar <arena>§7."));
             return true;
         } catch (RuntimeException ex) {
             spectators.remove(id);
@@ -387,7 +391,18 @@ public final class ArenaGame {
         handleDeparture();
     }
     private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());}returnToExit(p); removeConfiguredItem(p, "random-join"); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
-    private void restoreSpectator(Player p){if(p==null)return;p.setInvisible(false);p.setCollidable(true);p.setFlying(false);p.setAllowFlight(false);SavedPlayer s=savedSpectators.remove(p.getUniqueId());if(s!=null)s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);}returnToExit(p);}
+    private void restoreSpectator(Player p){if(p==null)return;
+        // Desfaz todo o estado de espectador (invisibilidade, voo, colisão e brilho) antes de devolver o jogador.
+        p.setInvisible(false);p.setCollidable(true);p.setFlying(false);p.setAllowFlight(false);p.setGlowing(false);
+        p.removePotionEffect(PotionEffectType.BLINDNESS);
+        SavedPlayer s=savedSpectators.remove(p.getUniqueId());
+        if(s!=null)s.restore(p);
+        else{
+            p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);
+            ScoreboardManager sm=Bukkit.getScoreboardManager();
+            if(sm!=null)p.setScoreboard(sm.getMainScoreboard());
+        }
+        returnToExit(p);}
     private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
     public void shutdown(){cleanup();bossBar.removeAll();}
     private static final class SavedPlayer{final Location location;final ItemStack[] contents,armor;final GameMode mode;final Scoreboard scoreboard;final int food,level;final float exp;SavedPlayer(Player p){location=p.getLocation();contents=p.getInventory().getContents().clone();armor=p.getInventory().getArmorContents().clone();mode=p.getGameMode();scoreboard=p.getScoreboard();food=p.getFoodLevel();level=p.getLevel();exp=p.getExp();}void restore(Player p){p.getInventory().setContents(contents);p.getInventory().setArmorContents(armor);p.setGameMode(mode);p.setScoreboard(scoreboard == null ? Bukkit.getScoreboardManager().getMainScoreboard() : scoreboard);p.setFoodLevel(food);p.setLevel(level);p.setExp(exp);p.teleport(location);p.setFireTicks(0);}}
