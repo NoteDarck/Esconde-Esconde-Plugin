@@ -2,17 +2,17 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.3.9 mantém o scoreboard, arenas, rodadas e auto-start, mas remove o rastreamento moderno de jogadores e desativa as habilidades extras por padrão. O combate agora usa armas especiais e vários golpes antes da captura.
+A versão 1.4.0 mantém o scoreboard, arenas, rodadas e auto-start. Agora inclui o timer de fogos de artifício (o escondedor fica com `glowing` visível se não usar fogos no intervalo configurado), itens de espectador para ir ao próximo mapa ou voltar ao lobby, o placeholder `%esconde_players_<arena>%` via PlaceholderAPI e o comando de limpeza de pontos de arena.
 
 ## Requisitos
 
 - Paper 26.2.
 - Java 25 ou superior.
-- Nenhuma dependência externa.
+- PlaceholderAPI é opcional: sem ele o plugin funciona normalmente, mas os placeholders `%esconde_...%` não ficam disponíveis.
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.3.9-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.0-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -176,7 +176,7 @@ Ações disponíveis:
 - `[LEAVE]`: remove o jogador da fila ou partida e restaura seu inventário.
 - `[RETURN]`: teleporta para o ponto `exit` da arena ou, se não existir, para o `lobby`.
 
-Os placeholders `%player%` e `%arena%` podem ser usados nas ações. Para alterar outros itens, edite `hunter-weapon`, `hider-weapon`, `hider-teleport`, `hider-firework`, além das peças de armadura. Depois de editar, use `/esconde reload`.
+Os placeholders `%player%` e `%arena%` podem ser usados nas ações. Para alterar outros itens, edite `hunter-weapon`, `hider-weapon`, `hider-teleport`, `hider-firework`, `spectator-next`, `spectator-lobby`, além das peças de armadura. Depois de editar, use `/esconde reload`.
 
 `allow-move: false` impede mover o item pelo inventário durante a arena; `allow-drop: false` impede jogá-lo no chão. Para desativar qualquer item, use `enabled: false`. Itens de combate sem `actions` preservam o comportamento especial do plugin, como a pérola de translocação e os fogos.
 
@@ -336,15 +336,23 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
-A entrada de espectadores básica está implementada, mas esta versão ainda não possui a GUI própria de seleção de jogadores, itens configuráveis de espectador, target em primeira pessoa ou scoreboard separado de espectador. Esses pontos devem ser tratados como trabalho futuro, não como funcionalidades concluídas. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
 
-## Release 1.3.9
+## Release 1.4.0
 
-O release compilado está em `release/Esconde-Esconde-1.3.9-paper-26.2-release.jar`. O SHA-256 do arquivo é:
+O release compilado está em `release/Esconde-Esconde-1.4.0-paper-26.2-release.jar`. O SHA-256 do arquivo é:
 
 ```text
-dbd93ea465b6034a6dabd1bd16375887882c8493fb7271786c8907c00d84a70b
+322b27c4b2fa2aac1db11aea4e1250e3c9a1fd826908e1fad474c3a3030c1d35
 ```
+
+### Novidades da 1.4.0
+
+- Timer de fogos de artifício por arena (`firework-interval-seconds`, padrão 90s). Se o escondedor não usar fogos no intervalo, ele recebe `glowing` e fica visível até usar um fogo.
+- Modo de visibilidade do nametag por arena (`mechanics.nametag-visibility`): `never`, `hideForOtherTeams` ou `always`.
+- Itens de espectador `spectator-next` e `spectator-lobby`.
+- Placeholder `%esconde_players_<arena>%` (e `%esconde_players_all%`) via PlaceholderAPI.
+- Comando `/esconde arena clear <arena> [ponto|all]` para remover pontos configurados da arena.
 
 ## Verificação desta revisão
 
