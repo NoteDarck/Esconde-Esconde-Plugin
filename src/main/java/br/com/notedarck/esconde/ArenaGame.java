@@ -20,7 +20,7 @@ public final class ArenaGame {
     public enum State { WAITING, STARTING, ROLE_SELECTION, HIDING, HUNTING, ROUND_ENDING, GAME_ENDING }
     public enum Role { HIDER, HUNTER }
     private final EscondeEscondePlugin plugin;
-    private final ArenaDefinition arena;
+    private ArenaDefinition arena;
     private final Set<UUID> players = new LinkedHashSet<>();
     private final Set<UUID> spectators = new LinkedHashSet<>();
     private final Map<UUID, Role> roles = new HashMap<>();
@@ -39,6 +39,8 @@ public final class ArenaGame {
     private final Random random = new Random();
     ArenaGame(EscondeEscondePlugin plugin, ArenaDefinition arena) { this.plugin = plugin; this.arena = arena; bossBar = Bukkit.createBossBar("§6Esconde-Esconde", BarColor.YELLOW, BarStyle.SOLID); }
     public String id() { return arena.id(); }
+    /** Atualiza a definição da arena após um /esconde reload sem descartar quem já aguarda. */
+    public void refreshArena(ArenaDefinition arena) { this.arena = arena; }
     public boolean arenaReady() { return arena.ready(); }
     public State state() { return state; }
     public int players() { return players.size(); }

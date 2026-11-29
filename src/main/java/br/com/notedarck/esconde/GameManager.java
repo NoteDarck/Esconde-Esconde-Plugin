@@ -18,16 +18,24 @@ public final class GameManager {
     }
 
     public void reload() {
-        if (!membership.isEmpty() || games.values().stream().anyMatch(ArenaGame::active)) {
-            plugin.getLogger().warning("Reload ignorado enquanto existem sessões ativas; use /esconde parar antes de recarregar.");
+        if (games.values().stream().anyMatch(ArenaGame::active)) {
+            plugin.getLogger().warning("Reload ignorado enquanto existem partidas em andamento; use /esconde parar antes de recarregar.");
             return;
         }
-        membership.clear();
-        joining.clear();
-        games.clear();
+        Map<String, ArenaGame> updated = new LinkedHashMap<>();
         for (ArenaDefinition arena : plugin.arenas().all()) {
-            games.put(key(arena.id()), new ArenaGame(plugin, arena));
+            String id = key(arena.id());
+            ArenaGame existing = games.get(id);
+            // Reaproveita a sessão de quem já aguarda e só atualiza a definição, para o /esconde reload
+            // aplicar as mudanças do config.yml sem expulsar os jogadores que estão na sala de espera.
+            if (existing != null && existing.players() == 0 && existing.spectators() == 0) existing = null;
+            if (existing != null) existing.refreshArena(arena);
+            updated.put(id, existing != null ? existing : new ArenaGame(plugin, arena));
         }
+        games.clear();
+        games.putAll(updated);
+        membership.entrySet().removeIf(entry -> !games.containsKey(entry.getValue()));
+        joining.clear();
     }
 
     public void syncArenas() {

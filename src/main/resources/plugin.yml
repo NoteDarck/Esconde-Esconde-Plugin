@@ -1,5 +1,5 @@
 name: Esconde-Esconde
-version: 1.4.0
+version: 1.4.1
 main: br.com.notedarck.esconde.EscondeEscondePlugin
 api-version: '26.2'
 author: NoteDarck
@@ -9,7 +9,7 @@ commands:
   esconde:
     description: Controla o minigame de esconde-esconde.
     aliases: [hide, escondeesconde]
-    usage: /esconde <entrar|sair|arena|iniciar|parar|status|ajuda|reload>
+    usage: /esconde <entrar|sair|arena|iniciar|parar|status|versao|ajuda|reload>
 permissions:
   esconde.player:
     description: Permite participar das partidas.

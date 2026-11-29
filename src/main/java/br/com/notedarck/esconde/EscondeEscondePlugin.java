@@ -39,7 +39,7 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
             new EscondePlaceholderExpansion(this).register();
             getLogger().info("PlaceholderAPI detectado: %esconde_players_<arena>% registrado.");
         }
-        getLogger().info("Esconde-Esconde 1.4.0 ativado com gerenciamento transacional de sessões.");
+        getLogger().info("Esconde-Esconde " + getDescription().getVersion() + " ativado com gerenciamento transacional de sessões.");
     }
 
     @Override public void onDisable() {

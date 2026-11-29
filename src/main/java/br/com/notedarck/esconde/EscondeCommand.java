@@ -31,6 +31,12 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage("§6" + game.id() + " §7| §f" + game.state() + " §7| jogadores: §f" + game.players() + " §7| espectadores: §f" + game.spectators());
             return true;
         }
+        if (sub.equals("versao") || sub.equals("versão") || sub.equals("version") || sub.equals("ver")) {
+            sender.sendMessage("§6§lEsconde-Esconde §fv" + plugin.getDescription().getVersion());
+            sender.sendMessage("§7Autor: §f" + String.join(", ", plugin.getDescription().getAuthors()) + " §8| §7API: §f" + plugin.getDescription().getAPIVersion());
+            sender.sendMessage("§7GitHub: §fhttps://github.com/NoteDarck/Esconde-Esconde-Plugin");
+            return true;
+        }
         if (sub.equals("arena") || sub.equals("mapa")) return arenaCommand(sender, args);
         if (!sender.hasPermission("esconde.admin")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
         if (sub.equals("iniciar") || sub.equals("start")) {
@@ -164,13 +170,14 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§f/esconde entrar [arena|sorteado] §7- entrar ou trocar de arena");
         sender.sendMessage("§f/esconde sair §7- sair da arena atual");
         sender.sendMessage("§f/esconde status [arena] §7- ver partidas");
+        sender.sendMessage("§f/esconde versao §7- versão do plugin e link do GitHub");
         sender.sendMessage("§f/esconde ajuda §7- mostrar esta ajuda");
         if (sender.hasPermission("esconde.admin")) { sender.sendMessage("§e/esconde iniciar <arena> §7| §e/esconde parar <arena>"); sender.sendMessage("§e/esconde arena listar|criar|remover|info|set <arena> <ponto>|clear <arena> [ponto|all]"); sender.sendMessage("§e/esconde reload"); }
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "ajuda", "arena", "iniciar", "parar", "reload");
+        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "versao", "ajuda", "arena", "iniciar", "parar", "reload");
         if (args.length == 1) return subs.stream().filter(x -> x.startsWith(args[0].toLowerCase())).toList();
         if (args[0].equalsIgnoreCase("arena")) {
             if (args.length == 2) return List.of("listar", "criar", "remover", "info", "set", "clear");

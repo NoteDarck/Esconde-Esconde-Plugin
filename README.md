@@ -2,7 +2,7 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.4.0 mantém o scoreboard, arenas, rodadas e auto-start. Agora inclui o timer de fogos de artifício (o escondedor fica com `glowing` visível se não usar fogos no intervalo configurado), itens de espectador para ir ao próximo mapa ou voltar ao lobby, o placeholder `%esconde_players_<arena>%` via PlaceholderAPI e o comando de limpeza de pontos de arena.
+A versão 1.4.1 corrige o `/esconde reload` (agora relê de fato o `config.yml` e o `items.yml`, inclusive durante a sala de espera), expõe o tempo de espera para a partida iniciar em cada arena (`auto-start.countdown-seconds`) com reinício automático da contagem a cada jogador que entra, e adiciona o comando `/esconde versao`. Mantém o scoreboard, arenas, rodadas, auto-start, o timer de fogos de artifício (o escondedor fica com `glowing` visível se não usar fogos no intervalo configurado), os itens de espectador e o placeholder `%esconde_players_<arena>%` via PlaceholderAPI.
 
 ## Requisitos
 
@@ -12,7 +12,7 @@ A versão 1.4.0 mantém o scoreboard, arenas, rodadas e auto-start. Agora inclui
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.0-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.1-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -44,15 +44,17 @@ As arenas são persistidas no arquivo `config.yml`, podem ser editadas individua
 
 ### Início automático
 
-Por padrão, a arena inicia sozinha quando atinge `min-players`. O countdown padrão é de 10 segundos. Se um novo jogador entrar durante essa contagem, ela volta para 10 segundos. Se alguém sair e a arena ficar abaixo do mínimo, a contagem é cancelada.
+Por padrão, a arena inicia sozinha quando atinge `min-players`. O countdown padrão é de 20 segundos e fica visível no `config.yml`, em cada arena. **Toda vez que um jogador entra durante a contagem, o tempo é reiniciado**; assim uma entrada de última hora nunca inicia a partida no meio. Se alguém sair e a arena ficar abaixo do mínimo, a contagem é cancelada.
 
 ```yaml
-auto-start:
-  enabled: true
-  countdown-seconds: 10
+arenas:
+  escola:
+    auto-start:
+      enabled: true
+      countdown-seconds: 20 # tempo de espera em segundos; reinicia a cada jogador que entra
 ```
 
-O comando `/esconde iniciar <arena>` continua disponível para administradores, usando a mesma contagem configurada.
+Ajuste `countdown-seconds` para o valor que preferir e rode `/esconde reload` para aplicar sem reiniciar o servidor. O comando `/esconde iniciar <arena>` continua disponível para administradores, usando a mesma contagem configurada.
 
 ## Fluxo da partida
 
@@ -89,6 +91,7 @@ O comando `/esconde iniciar <arena>` continua disponível para administradores, 
 | `/esconde entrar [arena]` | Entra na fila da arena. Sem nome usa a primeira arena habilitada. | `esconde.join` | `/esconde entrar escola` |
 | `/esconde sair` | Sai da arena atual. | `esconde.join` | `/esconde sair` |
 | `/esconde status [arena]` | Lista partidas ou mostra o estado de uma arena. | `esconde.player` | `/esconde status escola` |
+| `/esconde versao` | Mostra a versão do plugin e o link do GitHub. | `esconde.player` | `/esconde versao` |
 | `/esconde ajuda` | Mostra a ajuda dentro do jogo. | `esconde.player` | `/esconde ajuda` |
 | `/esconde arena listar` | Lista todas as arenas e se estão prontas. | `esconde.admin.maps` | `/esconde arena listar` |
 | `/esconde arena criar <nome>` | Cria uma arena persistente. | `esconde.admin.maps` | `/esconde arena criar hospital` |
@@ -330,13 +333,28 @@ arenas:
       max: 10
 ```
 
-A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `PlayerQuitEvent`, `PlayerKickEvent` e a desativação do plugin removem a associação global; o desligamento cancela os timers, remove BossBars e restaura jogadores que ainda estão online. O reload é recusado quando há sessões ativas para evitar perda de snapshots.
+A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `PlayerQuitEvent`, `PlayerKickEvent` e a desativação do plugin removem a associação global; o desligamento cancela os timers, remove BossBars e restaura jogadores que ainda estão online. O `/esconde reload` é aplicado mesmo quando há jogadores apenas aguardando: a definição de cada arena é atualizada sem expulsá-los. Ele só é recusado quando há uma partida em andamento, para evitar perda de snapshots.
 
 ## Auditoria e limitações conhecidas
 
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.1
+
+O release compilado está em `release/Esconde-Esconde-1.4.1-paper-26.2-release.jar`. O SHA-256 do arquivo é:
+
+```text
+2fee5620044364274e0266e0f3da602d3511ef328b8f3e9adc6004d5fce99c4f
+```
+
+### Novidades da 1.4.1
+
+- Corrigido o `/esconde reload`: as arenas do `config.yml` e os itens do `items.yml` agora são relidos de fato. O `ArenaManager` deixou de cachear o `FileConfiguration` e passa a ler a configuração atual a cada operação.
+- O reload passa a valer mesmo com jogadores na sala de espera: a definição da arena é atualizada sem removê-los. Continua bloqueado apenas durante uma partida em andamento.
+- O tempo de espera para a partida iniciar (`auto-start.countdown-seconds`) agora aparece no `config.yml` de cada arena, com padrão de 20 segundos, e é reiniciado sempre que um jogador entra.
+- Novo comando `/esconde versao` (aliases `version`, `ver`, `versão`) que exibe a versão do plugin, o autor, a API e o link do GitHub.
 
 ## Release 1.4.0
 

@@ -1,4 +1,10 @@
 # Configuração geral; as arenas ficam neste mesmo arquivo para facilitar backup e edição.
+# Cada arena tem um bloco com os próprios ajustes, incluindo o tempo de espera para iniciar a partida:
+#   arenas:
+#     minha_arena:
+#       auto-start:
+#         enabled: true
+#         countdown-seconds: 20   # tempo de espera (segundos); reinicia toda vez que um jogador entra
 arenas: {}
 settings:
   clear-inventory-on-join: true
