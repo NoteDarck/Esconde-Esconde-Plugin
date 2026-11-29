@@ -80,8 +80,9 @@ public final class GameManager {
         }
     }
 
-    /** Entra na arena solicitada ou troca a sessão atual por ela sem duplicar memberships. */
-    public EntryResult enterOrSwitch(Player player, String id) {
+    /** Entra na arena solicitada ou troca a sessão atual por ela sem duplicar memberships.
+     *  {@code allowSpectator} só é verdadeiro quando a arena foi escolhida explicitamente pelo jogador. */
+    public EntryResult enterOrSwitch(Player player, String id, boolean allowSpectator) {
         if (player == null || id == null) return EntryResult.INVALID;
         UUID uuid = player.getUniqueId();
         if (!joining.add(uuid)) return EntryResult.BUSY;
@@ -92,6 +93,7 @@ public final class GameManager {
             if (currentId != null && currentId.equalsIgnoreCase(target.id())) return EntryResult.SAME_ARENA;
 
             boolean spectator = target.active();
+            if (spectator && !allowSpectator) return EntryResult.BUSY;
             if (spectator ? !target.canJoinSpectator() : !target.canJoin()) return EntryResult.BUSY;
 
             if (currentId != null) {

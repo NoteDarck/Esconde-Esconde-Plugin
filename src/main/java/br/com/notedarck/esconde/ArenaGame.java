@@ -83,7 +83,7 @@ public final class ArenaGame {
             return false;
         }
     }
-    public boolean leave(Player p) { if (!players.remove(p.getUniqueId())) return false; plugin.showNameTag(p); roles.remove(p.getUniqueId()); translocations.remove(p.getUniqueId()); hiderHits.remove(p.getUniqueId()); fireworkTimers.remove(p.getUniqueId()); restore(p); plugin.msg(p, "left", Map.of("arena", arena.id())); if (state == State.STARTING && players.size() < arena.minPlayers()) { state = State.WAITING; if (task != null) { task.cancel(); task = null; } } else if (active() && hiders() == 0) endRound(true); return true; }
+    public boolean leave(Player p) { if (p == null || !players.remove(p.getUniqueId())) return false; bossBar.removePlayer(p); plugin.showNameTag(p); roles.remove(p.getUniqueId()); translocations.remove(p.getUniqueId()); hiderHits.remove(p.getUniqueId()); fireworkTimers.remove(p.getUniqueId()); pendingRespawns.remove(p.getUniqueId()); restore(p); plugin.msg(p, "left", Map.of("arena", arena.id())); handleDeparture(); return true; }
     public boolean joinSpectator(Player p) {
         if (p == null || !canJoinSpectator() || plugin.games().membership(p.getUniqueId()) != null) return false;
         UUID id = p.getUniqueId();
@@ -110,7 +110,23 @@ public final class ArenaGame {
             return false;
         }
     }
-    public boolean leaveSpectator(Player p) { if (p == null || !spectators.remove(p.getUniqueId())) return false; restoreSpectator(p); return true; }
+    public boolean leaveSpectator(Player p) { if (p == null || !spectators.remove(p.getUniqueId())) return false; bossBar.removePlayer(p); restoreSpectator(p); return true; }
+    /** Consequências de um jogador sair ou cair do servidor, mantendo o estado da arena consistente. */
+    private void handleDeparture() {
+        if (players.isEmpty()) { cleanup(); return; }
+        if (state == State.STARTING && players.size() < arena.minPlayers()) {
+            state = State.WAITING;
+            if (task != null) { task.cancel(); task = null; }
+            return;
+        }
+        // Saiu gente suficiente para a partida não continuar: encerra e restaura os que ficaram.
+        if (active() && players.size() < arena.minPlayers()) {
+            plugin.broadcast(plugin.message("stopped", Map.of("arena", arena.id())));
+            cleanup();
+            return;
+        }
+        if (state == State.HUNTING && hiders() == 0) endRound(true);
+    }
     public void returnToExit(Player p) {
         Location destination = arena.exitLocation() != null ? arena.exitLocation() : arena.lobby();
         if (destination != null) p.teleport(destination);
@@ -312,21 +328,15 @@ public final class ArenaGame {
     private List<Player> onlineSpectators(){List<Player> out=new ArrayList<>();for(UUID id:spectators){Player p=Bukkit.getPlayer(id);if(p!=null)out.add(p);}return out;}
     public void onQuit(Player p){
         UUID id = p.getUniqueId();
+        bossBar.removePlayer(p);
         if (spectators.remove(id)) { savedSpectators.remove(id); return; }
         if (!players.remove(id)) return;
         roles.remove(id); translocations.remove(id); hiderHits.remove(id); fireworkTimers.remove(id); pendingRespawns.remove(id); saved.remove(id); plugin.showNameTag(p);
-        if (state == State.STARTING && players.size() < arena.minPlayers()) {
-            state = State.WAITING;
-            if (task != null) { task.cancel(); task = null; }
-        } else if (state == State.HUNTING && hiders() == 0) {
-            endRound(true);
-        } else if (players.isEmpty()) {
-            cleanup();
-        }
+        handleDeparture();
     }
     private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());}returnToExit(p); removeConfiguredItem(p, "random-join"); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
     private void restoreSpectator(Player p){if(p==null)return;p.setInvisible(false);p.setCollidable(true);p.setFlying(false);p.setAllowFlight(false);SavedPlayer s=savedSpectators.remove(p.getUniqueId());if(s!=null)s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);}returnToExit(p);}
-    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;}
+    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();}
     public void shutdown(){cleanup();bossBar.removeAll();}
     private static final class SavedPlayer{final Location location;final ItemStack[] contents,armor;final GameMode mode;final Scoreboard scoreboard;final int food,level;final float exp;SavedPlayer(Player p){location=p.getLocation();contents=p.getInventory().getContents().clone();armor=p.getInventory().getArmorContents().clone();mode=p.getGameMode();scoreboard=p.getScoreboard();food=p.getFoodLevel();level=p.getLevel();exp=p.getExp();}void restore(Player p){p.getInventory().setContents(contents);p.getInventory().setArmorContents(armor);p.setGameMode(mode);p.setScoreboard(scoreboard == null ? Bukkit.getScoreboardManager().getMainScoreboard() : scoreboard);p.setFoodLevel(food);p.setLevel(level);p.setExp(exp);p.teleport(location);p.setFireTicks(0);}}
 }

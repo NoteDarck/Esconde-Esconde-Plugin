@@ -64,14 +64,22 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
         if (!player.hasPermission("esconde.join")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
         boolean explicit = args.length > 1 && !args[1].equalsIgnoreCase("sorteado") && !args[1].equalsIgnoreCase("random");
         String id = explicit ? args[1] : bestArena();
-        ArenaDefinition definition = id == null ? null : plugin.arenas().get(id);
+        if (id == null) {
+            if (explicit) plugin.msg(sender, "no-arena", Map.of());
+            else sender.sendMessage(plugin.color(plugin.getConfig().getString("messages.prefix", "")
+                    + plugin.getConfig().getString("messages.no-joinable-arena",
+                    "&eTodas as arenas estão em partida. Use &f/esconde entrar <arena> &epara assistir como espectador.")));
+            return true;
+        }
+        ArenaDefinition definition = plugin.arenas().get(id);
         if (definition == null) { plugin.msg(sender, "no-arena", Map.of()); return true; }
         if (!definition.ready()) {
             plugin.msg(sender, "arena-not-ready", Map.of("arena", definition.id(), "missing", String.join(", ", definition.missingPoints())));
             return true;
         }
 
-        GameManager.EntryResult result = plugin.games().enterOrSwitch(player, id);
+        // Sem nome de arena o jogador nunca entra como espectador: só mudanças explícitas de arena permitem assistir.
+        GameManager.EntryResult result = plugin.games().enterOrSwitch(player, id, explicit);
         switch (result) {
             case JOINED -> plugin.msg(sender, "joined", Map.of("arena", definition.id(), "players", String.valueOf(plugin.games().game(id).players())));
             case SPECTATOR -> sender.sendMessage("§aVocê entrou como espectador da arena §f" + definition.id() + "§a.");
@@ -151,12 +159,9 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
 
     private ArenaDefinition gDef(ArenaGame game) { return plugin.arenas().get(game.id()); }
     private String bestArena() {
+        // Só considera arenas que aceitam entrada como jogador; espectador apenas com /esconde entrar <arena>.
         List<ArenaDefinition> choices = plugin.arenas().all().stream().filter(d -> d.enabled() && d.ready() && plugin.games().game(d.id()) != null && plugin.games().game(d.id()).canJoin()).toList();
-        if (choices.isEmpty()) {
-            List<ArenaDefinition> spectatorChoices = plugin.arenas().all().stream().filter(d -> d.enabled() && d.ready() && plugin.games().game(d.id()) != null && plugin.games().game(d.id()).canJoinSpectator()).toList();
-            if (spectatorChoices.isEmpty()) return null;
-            return spectatorChoices.get(ThreadLocalRandom.current().nextInt(spectatorChoices.size())).id();
-        }
+        if (choices.isEmpty()) return null;
         List<ArenaDefinition> occupied = choices.stream().filter(d -> plugin.games().game(d.id()).players() > 0).toList();
         if (!occupied.isEmpty()) choices = occupied;
         int selectedCount = choices.stream().mapToInt(d -> plugin.games().game(d.id()).players()).max().orElse(0);

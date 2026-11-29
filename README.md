@@ -2,7 +2,9 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.4.1 corrige o `/esconde reload` (agora relê de fato o `config.yml` e o `items.yml`, inclusive durante a sala de espera), expõe o tempo de espera para a partida iniciar em cada arena (`auto-start.countdown-seconds`) com reinício automático da contagem a cada jogador que entra, e adiciona o comando `/esconde versao`. Mantém o scoreboard, arenas, rodadas, auto-start, o timer de fogos de artifício (o escondedor fica com `glowing` visível se não usar fogos no intervalo configurado), os itens de espectador e o placeholder `%esconde_players_<arena>%` via PlaceholderAPI.
+A versão 1.4.2 corrige a BossBar (ela deixa de ficar presa na tela quando o jogador sai ou cai da arena), ajusta o `/esconde entrar` (sem nome de arena ele **nunca** entra como espectador — só troca para outra arena que não esteja rodando; espectador apenas com `/esconde entrar <arena>` explícito numa arena em partida) e trata a queda do jogador do servidor com a mesma lógica de saída (encerrando a partida quando o número de jogadores cai abaixo do mínimo).
+
+A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.yml` e o `items.yml`, inclusive durante a sala de espera), expôs o tempo de espera para a partida iniciar em cada arena (`auto-start.countdown-seconds`) com reinício automático da contagem a cada jogador que entra, e adicionou o comando `/esconde versao`.
 
 ## Requisitos
 
@@ -12,7 +14,7 @@ A versão 1.4.1 corrige o `/esconde reload` (agora relê de fato o `config.yml` 
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.1-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.2-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -142,7 +144,7 @@ Ela é executada somente no primeiro round de cada partida. Para deixar a anima�
 
 Durante a fase de caça, o PvP real fica liberado entre os jogadores da arena. O escondedor só é capturado quando sua vida chega a zero; depois do respawn, ele é transformado em procurador e enviado ao `hunter-spawn`. Dano durante a preparação ou fora de um confronto válido continua bloqueado.
 
-`/esconde entrar` agora escolhe automaticamente uma arena habilitada, pronta e que ainda tenha vaga. A preferência é pela arena que já tem mais jogadores; em caso de empate, uma delas é sorteada. Também é possível usar explicitamente:
+`/esconde entrar` agora escolhe automaticamente uma arena habilitada, pronta e que ainda tenha vaga. A preferência é pela arena que já tem mais jogadores; em caso de empate, uma delas é sorteada. Sem nome de arena o jogador **nunca** entra como espectador: se todas as arenas estiverem em partida, ele é orientado a informar o nome. Também é possível usar explicitamente:
 
 ```text
 /esconde entrar sorteado
@@ -340,6 +342,16 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.2
+
+O release compilado está em `release/Esconde-Esconde-1.4.2-paper-26.2-release.jar`.
+
+### Correções e novidades da 1.4.2
+
+- **BossBar corrigida:** ao sair (`/esconde sair`, item de saída) ou cair do servidor, o jogador é removido da BossBar imediatamente, então a barra não fica mais parada na tela. O `cleanup()` também limpa todas as BossBars ao encerrar a partida.
+- **`/esconde entrar` sem nome nunca vira espectador:** a seleção automática considera apenas arenas que aceitam entrada como jogador. Se todas estiverem em partida, o jogador recebe uma mensagem orientando a usar `/esconde entrar <arena>` para assistir. O modo espectador só é ativado quando a arena é escolhida explicitamente **e** está rodando.
+- **Queda do jogador tratada como saída:** `PlayerQuitEvent`/`PlayerKickEvent` agora usam a mesma lógica de saída (`handleDeparture`). Se o número de jogadores cair abaixo de `min-players` durante uma partida, ela é encerrada e os que ficaram são restaurados; antes, sair durante a fase de esconderijo podia deixar a partida travada.
 
 ## Release 1.4.1
 
