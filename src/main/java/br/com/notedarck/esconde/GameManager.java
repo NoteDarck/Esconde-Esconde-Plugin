@@ -92,9 +92,10 @@ public final class GameManager {
             String currentId = membership.get(uuid);
             if (currentId != null && currentId.equalsIgnoreCase(target.id())) return EntryResult.SAME_ARENA;
 
-            boolean spectator = target.active();
-            if (spectator && !allowSpectator) return EntryResult.BUSY;
-            if (spectator ? !target.canJoinSpectator() : !target.canJoin()) return EntryResult.BUSY;
+            // Só vira espectador quando a arena não aceita mais jogadores (em partida ou lotada);
+            // durante a contagem inicial (STARTING) com vaga livre ainda dá para entrar como jogador.
+            boolean spectator = !target.canJoin();
+            if (spectator && (!allowSpectator || !target.canJoinSpectator())) return EntryResult.BUSY;
 
             if (currentId != null) {
                 ArenaGame current = game(currentId);

@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.4 corrige a entrada de um terceiro jogador durante a contagem inicial (antes ele era recusado como "arena cheia" e nem conseguia assistir) e adiciona na barra de ação do **escondedor** um contador com o tempo restante até ele ficar visível (`glowing`) por não usar fogos de artifício.
+
 A versão 1.4.3 passa a controlar o nick **por arena** (`mechanics.nametag-visibility`): em mapas grandes dá para deixar o nick visível (`always`), em mapas pequenos dá para escondê-lo só do procurador (`hideforotherteams`) ou de todos (`never`). Também corrige as equipes do TAB, que agora persistem com as cores e o prefixo dos times.
 
 A versão 1.4.2 corrige a BossBar (ela deixa de ficar presa na tela quando o jogador sai ou cai da arena), ajusta o `/esconde entrar` (sem nome de arena ele **nunca** entra como espectador — só troca para outra arena que não esteja rodando; espectador apenas com `/esconde entrar <arena>` explícito numa arena em partida) e trata a queda do jogador do servidor com a mesma lógica de saída (encerrando a partida quando o número de jogadores cai abaixo do mínimo).
@@ -16,7 +18,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.3-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.4-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -85,7 +87,7 @@ Ajuste `countdown-seconds` para o valor que preferir e rode `/esconde reload` pa
 - Translocação e fogos de artifício ficam desativados por padrão.
 - Capturas exibem mensagem e atualizam contadores em tempo real.
 - BossBar mostra arena, fase e tempo restante.
-- ActionBar mostra tempo e quantidade de jogadores por time.
+- ActionBar mostra tempo e quantidade de jogadores por time; para o escondedor, também mostra quanto falta para ele ficar visível (`glowing`) por não usar fogos.
 - Títulos avisam sorteio, início, 30/10 segundos restantes, liberação e resultados.
 
 ## Comandos
@@ -350,6 +352,16 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.4
+
+O release compilado está em `release/Esconde-Esconde-1.4.4-paper-26.2-release.jar`.
+
+### Correções e novidades da 1.4.4
+
+- **Entrada durante a contagem inicial:** o terceiro jogador (e os seguintes) agora entra normalmente enquanto ainda há vaga, mesmo que a arena esteja em `STARTING`. Antes, a arena era tratada como "em partida" durante a contagem, o jogador era enviado para o modo espectador e recusado com a mensagem de arena cheia, sem conseguir nem assistir.
+- **Espectador durante a contagem:** com o ajuste acima, também é possível entrar como espectador pelo comando explícito `/esconde entrar <arena>` quando a arena já está em contagem e lotada.
+- **Timer de glow do escondedor:** a barra de ação do escondedor passa a mostrar quanto tempo falta (`Glow em XXs`) até ele ficar visível por não usar fogos de artifício. O contador reinicia quando ele usa um fogo.
 
 ## Release 1.4.3
 

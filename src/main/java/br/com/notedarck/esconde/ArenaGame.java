@@ -60,7 +60,7 @@ public final class ArenaGame {
     public int hiders() { return (int) roles.values().stream().filter(r -> r == Role.HIDER).count(); }
     public int hunters() { return (int) roles.values().stream().filter(r -> r == Role.HUNTER).count(); }
     public boolean canJoin() { return arena.ready() && arena.enabled() && (state == State.WAITING || state == State.STARTING) && players.size() < arena.maxPlayers(); }
-    public boolean canJoinSpectator() { return arena.ready() && arena.enabled() && state != State.WAITING && state != State.STARTING
+    public boolean canJoinSpectator() { return arena.ready() && arena.enabled() && state != State.WAITING
             && plugin.getConfig().getBoolean("spectator-settings.enabled", true) && arena.allowSpectatorJoin()
             && spectators.size() < arena.maxSpectators(); }
     public boolean join(Player p) {
@@ -321,7 +321,15 @@ public final class ArenaGame {
         addLine(o,"§aEscondidos: §f"+hiders(),n--);
         addLine(o,"§7Placar: §f"+hunterWins+" x "+hiderWins,n--);
         addLine(o,"§7----------------§r",n--);
-        for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);p.sendActionBar("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());if(p.getScoreboard()!=gameBoard)p.setScoreboard(gameBoard);}}
+        for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);
+            StringBuilder bar = new StringBuilder("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());
+            // Timer de glow na tela do escondedor: mostra quanto tempo falta para ele ficar visível por não usar fogos.
+            if (arena.fireworks() && role(p.getUniqueId()) == Role.HIDER && (state == State.HIDING || state == State.HUNTING)) {
+                int left = fireworkTimers.getOrDefault(p.getUniqueId(), arena.fireworkIntervalSeconds());
+                bar.append(" §8| §dGlow em §f").append(Math.max(0, left)).append("s");
+            }
+            p.sendActionBar(bar.toString());
+            if(p.getScoreboard()!=gameBoard)p.setScoreboard(gameBoard);}}
     /** Cria o scoreboard e as equipes uma única vez para que persistam no TAB com as cores dos times. */
     private void ensureBoard() {
         ScoreboardManager sm = Bukkit.getScoreboardManager();
