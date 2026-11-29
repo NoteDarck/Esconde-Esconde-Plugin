@@ -31,6 +31,10 @@ public final class ArenaGame {
     private final Set<UUID> pendingRespawns = new HashSet<>();
     private final Map<UUID, Integer> fireworkTimers = new HashMap<>();
     private final BossBar bossBar;
+    private Scoreboard gameBoard;
+    private Team huntersTeam;
+    private Team hidersTeam;
+    private final List<String> sidebarLines = new ArrayList<>();
     private State state = State.WAITING;
     private BukkitTask task;
     private BukkitTask roleRouletteTask;
@@ -40,7 +44,11 @@ public final class ArenaGame {
     ArenaGame(EscondeEscondePlugin plugin, ArenaDefinition arena) { this.plugin = plugin; this.arena = arena; bossBar = Bukkit.createBossBar("§6Esconde-Esconde", BarColor.YELLOW, BarStyle.SOLID); }
     public String id() { return arena.id(); }
     /** Atualiza a definição da arena após um /esconde reload sem descartar quem já aguarda. */
-    public void refreshArena(ArenaDefinition arena) { this.arena = arena; }
+    public void refreshArena(ArenaDefinition arena) {
+        this.arena = arena;
+        // Reaplica a visibilidade de nametag caso o valor tenha mudado no config.yml.
+        if (huntersTeam != null) { applyNametagVisibility(huntersTeam); applyNametagVisibility(hidersTeam); }
+    }
     public boolean arenaReady() { return arena.ready(); }
     public State state() { return state; }
     public int players() { return players.size(); }
@@ -62,7 +70,7 @@ public final class ArenaGame {
         players.add(id);
         saved.put(id, snapshot);
         try {
-            plugin.hideNameTag(p);
+            plugin.showNameTag(p);
             if (plugin.getConfig().getBoolean("settings.clear-inventory-on-join", true)) p.getInventory().clear();
             if (!p.teleport(arena.lobby())) throw new IllegalStateException("teleporte para o lobby retornou false");
             plugin.items().give(p, "exit");
@@ -285,33 +293,69 @@ public final class ArenaGame {
     private ItemStack fireworkItem(){ItemStack i=new ItemStack(Material.FIREWORK_ROCKET,2);ItemMeta m=i.getItemMeta();m.setDisplayName("§cFogos do Escondedor");i.setItemMeta(m);return i;}
     private void firework(Player p, Color color){if(!arena.fireworks()||p.getWorld()==null)return;Firework f=p.getWorld().spawn(p.getLocation(),Firework.class);FireworkMeta m=f.getFireworkMeta();m.addEffect(FireworkEffect.builder().withColor(color).with(FireworkEffect.Type.BALL_LARGE).flicker(true).trail(true).build());m.setPower(0);f.setFireworkMeta(m);}
     public boolean translocate(Player p){ if(state != State.HIDING && state != State.HUNTING || role(p.getUniqueId()) != Role.HIDER || !arena.translocation() || translocations.getOrDefault(p.getUniqueId(),0) >= 1) return false; Location a=arena.pos1(),b=arena.pos2(); if(a==null||b==null) return false; double x=Math.min(a.getX(),b.getX())+1+random.nextDouble()*Math.max(1,Math.abs(a.getX()-b.getX())-2); double z=Math.min(a.getZ(),b.getZ())+1+random.nextDouble()*Math.max(1,Math.abs(a.getZ()-b.getZ())-2); Location target=new Location(a.getWorld(),x,a.getY()+1,z,p.getLocation().getYaw(),p.getLocation().getPitch()); p.teleport(target); translocations.put(p.getUniqueId(),1); removeConfiguredItem(p, "hider-teleport"); p.sendTitle("§dTRANSLOCAÇÃO","§fVocê mudou de esconderijo",2,25,5); firework(p,Color.FUCHSIA); return true; }
-    private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);p.sendActionBar("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());ScoreboardManager sm=Bukkit.getScoreboardManager();if(sm==null)continue;Scoreboard board=sm.getNewScoreboard();
-        Team huntersTeam = board.registerNewTeam("esconde_hunters");
-        Team hidersTeam = board.registerNewTeam("esconde_hiders");
-        huntersTeam.setPrefix("§c[PEGADOR] §f");
-        hidersTeam.setPrefix("§a[ESCONDEDOR] §f");
-        huntersTeam.setColor(ChatColor.RED);
-        hidersTeam.setColor(ChatColor.GREEN);
-        String visibility = arena.nametagVisibility();
-        Team.OptionStatus nametagStatus = switch (visibility) {
-            case "hideforotherteams" -> Team.OptionStatus.FOR_OTHER_TEAMS;
-            case "always" -> Team.OptionStatus.ALWAYS;
-            default -> Team.OptionStatus.NEVER;
-        };
-        NameTagVisibility nametagVisibility = switch (visibility) {
-            case "hideforotherteams" -> NameTagVisibility.HIDE_FOR_OTHER_TEAMS;
-            case "always" -> NameTagVisibility.ALWAYS;
-            default -> NameTagVisibility.NEVER;
-        };
-        huntersTeam.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus);
-        hidersTeam.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus);
-        huntersTeam.setNameTagVisibility(nametagVisibility);
-        hidersTeam.setNameTagVisibility(nametagVisibility);
-        for (Player target : online()) {
-            Team roleTeam = role(target.getUniqueId()) == Role.HUNTER ? huntersTeam : hidersTeam;
-            roleTeam.addEntry(target.getName());
+    private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); ensureBoard();
+        if (gameBoard == null) return;
+        Set<String> wanted = new HashSet<>();
+        for (UUID id : players) { Player target = Bukkit.getPlayer(id); if (target != null) wanted.add(target.getName()); }
+        for (Team team : new Team[]{huntersTeam, hidersTeam})
+            for (String entry : new ArrayList<>(team.getEntries()))
+                if (!wanted.contains(entry)) team.removeEntry(entry);
+        for (UUID id : players) {
+            Player target = Bukkit.getPlayer(id);
+            if (target == null) continue;
+            boolean isHunter = role(id) == Role.HUNTER;
+            Team roleTeam = isHunter ? huntersTeam : hidersTeam;
+            Team otherTeam = isHunter ? hidersTeam : huntersTeam;
+            if (otherTeam.hasEntry(target.getName())) otherTeam.removeEntry(target.getName());
+            if (!roleTeam.hasEntry(target.getName())) roleTeam.addEntry(target.getName());
         }
-        Objective o=board.registerNewObjective("esconde","dummy","§6§l"+arena.id().toUpperCase());o.setDisplaySlot(DisplaySlot.SIDEBAR);int n=8;o.getScore("§7----------------").setScore(n--);o.getScore("§fRodada: §e"+round+"/"+arena.rounds()).setScore(n--);o.getScore("§fTempo: §e"+format(remaining)).setScore(n--);o.getScore("§cProcuradores: §f"+hunters()).setScore(n--);o.getScore("§aEscondidos: §f"+hiders()).setScore(n--);o.getScore("§7Placar: §f"+hunterWins+" x "+hiderWins).setScore(n--);o.getScore("§7----------------").setScore(n--);p.setScoreboard(board);}}
+        Objective o = gameBoard.getObjective("esconde");
+        if (o == null) { o = gameBoard.registerNewObjective("esconde","dummy","§6§l"+arena.id().toUpperCase()); o.setDisplaySlot(DisplaySlot.SIDEBAR); }
+        for (String line : sidebarLines) gameBoard.resetScores(line);
+        sidebarLines.clear();
+        int n=8;
+        addLine(o,"§7----------------",n--);
+        addLine(o,"§fRodada: §e"+round+"/"+arena.rounds(),n--);
+        addLine(o,"§fTempo: §e"+format(remaining),n--);
+        addLine(o,"§cProcuradores: §f"+hunters(),n--);
+        addLine(o,"§aEscondidos: §f"+hiders(),n--);
+        addLine(o,"§7Placar: §f"+hunterWins+" x "+hiderWins,n--);
+        addLine(o,"§7----------------§r",n--);
+        for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);p.sendActionBar("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());if(p.getScoreboard()!=gameBoard)p.setScoreboard(gameBoard);}}
+    /** Cria o scoreboard e as equipes uma única vez para que persistam no TAB com as cores dos times. */
+    private void ensureBoard() {
+        ScoreboardManager sm = Bukkit.getScoreboardManager();
+        if (sm == null) return;
+        if (gameBoard == null) {
+            gameBoard = sm.getNewScoreboard();
+            huntersTeam = gameBoard.registerNewTeam("esconde_hunters");
+            hidersTeam = gameBoard.registerNewTeam("esconde_hiders");
+            huntersTeam.setPrefix("§c[PEGADOR] §f");
+            hidersTeam.setPrefix("§a[ESCONDEDOR] §f");
+            huntersTeam.setColor(ChatColor.RED);
+            hidersTeam.setColor(ChatColor.GREEN);
+        }
+        applyNametagVisibility(huntersTeam);
+        applyNametagVisibility(hidersTeam);
+    }
+    /** Aplica a visibilidade de nametag configurada na arena; "hideforotherteams" esconde o nick do escondedor apenas do procurador. */
+    private void applyNametagVisibility(Team team) {
+        if (team == null) return;
+        boolean hunterTeam = team == huntersTeam;
+        Team.OptionStatus status;
+        NameTagVisibility legacy;
+        switch (arena.nametagVisibility()) {
+            case "always" -> { status = Team.OptionStatus.ALWAYS; legacy = NameTagVisibility.ALWAYS; }
+            case "hideforotherteams", "hide-for-other-teams" -> {
+                status = hunterTeam ? Team.OptionStatus.ALWAYS : Team.OptionStatus.FOR_OTHER_TEAMS;
+                legacy = hunterTeam ? NameTagVisibility.ALWAYS : NameTagVisibility.HIDE_FOR_OTHER_TEAMS;
+            }
+            default -> { status = Team.OptionStatus.NEVER; legacy = NameTagVisibility.NEVER; }
+        }
+        team.setOption(Team.Option.NAME_TAG_VISIBILITY, status);
+        team.setNameTagVisibility(legacy);
+    }
+    private void addLine(Objective o, String line, int score) { sidebarLines.add(line); o.getScore(line).setScore(score); }
     private String stateName(){return switch(state){case WAITING->"Aguardando";case STARTING->"Iniciando";case ROLE_SELECTION->"Sorteio";case HIDING->"Escondendo";case HUNTING->"Procurando";case ROUND_ENDING->"Próxima rodada";case GAME_ENDING->"Finalizando";};}
     private String format(int s){return String.format("%02d:%02d",Math.max(0,s)/60,Math.max(0,s)%60);}
     private void removeConfiguredItem(Player p, String id) {
@@ -336,7 +380,7 @@ public final class ArenaGame {
     }
     private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());}returnToExit(p); removeConfiguredItem(p, "random-join"); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
     private void restoreSpectator(Player p){if(p==null)return;p.setInvisible(false);p.setCollidable(true);p.setFlying(false);p.setAllowFlight(false);SavedPlayer s=savedSpectators.remove(p.getUniqueId());if(s!=null)s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);}returnToExit(p);}
-    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();}
+    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
     public void shutdown(){cleanup();bossBar.removeAll();}
     private static final class SavedPlayer{final Location location;final ItemStack[] contents,armor;final GameMode mode;final Scoreboard scoreboard;final int food,level;final float exp;SavedPlayer(Player p){location=p.getLocation();contents=p.getInventory().getContents().clone();armor=p.getInventory().getArmorContents().clone();mode=p.getGameMode();scoreboard=p.getScoreboard();food=p.getFoodLevel();level=p.getLevel();exp=p.getExp();}void restore(Player p){p.getInventory().setContents(contents);p.getInventory().setArmorContents(armor);p.setGameMode(mode);p.setScoreboard(scoreboard == null ? Bukkit.getScoreboardManager().getMainScoreboard() : scoreboard);p.setFoodLevel(food);p.setLevel(level);p.setExp(exp);p.teleport(location);p.setFireTicks(0);}}
 }

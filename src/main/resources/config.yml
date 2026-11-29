@@ -5,6 +5,12 @@
 #       auto-start:
 #         enabled: true
 #         countdown-seconds: 20   # tempo de espera (segundos); reinicia toda vez que um jogador entra
+#       mechanics:
+#         # Visibilidade do nick por arena (mapas grandes x pequenos):
+#         #   always            -> nick sempre visível (bom para mapas grandes)
+#         #   hideforotherteams -> esconde o nick do escondedor do procurador (bom para mapas pequenos)
+#         #   never             -> esconde o nick de todos
+#         nametag-visibility: never
 arenas: {}
 settings:
   clear-inventory-on-join: true

@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.3 passa a controlar o nick **por arena** (`mechanics.nametag-visibility`): em mapas grandes dá para deixar o nick visível (`always`), em mapas pequenos dá para escondê-lo só do procurador (`hideforotherteams`) ou de todos (`never`). Também corrige as equipes do TAB, que agora persistem com as cores e o prefixo dos times.
+
 A versão 1.4.2 corrige a BossBar (ela deixa de ficar presa na tela quando o jogador sai ou cai da arena), ajusta o `/esconde entrar` (sem nome de arena ele **nunca** entra como espectador — só troca para outra arena que não esteja rodando; espectador apenas com `/esconde entrar <arena>` explícito numa arena em partida) e trata a queda do jogador do servidor com a mesma lógica de saída (encerrando a partida quando o número de jogadores cai abaixo do mínimo).
 
 A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.yml` e o `items.yml`, inclusive durante a sala de espera), expôs o tempo de espera para a partida iniciar em cada arena (`auto-start.countdown-seconds`) com reinício automático da contagem a cada jogador que entra, e adicionou o comando `/esconde versao`.
@@ -14,7 +16,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.2-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.3-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -123,10 +125,24 @@ arenas:
       fireworks: false
       catch-by-damage: false
       disable-locator-bar: true
-      hide-nametags: true
+      # Visibilidade do nick nesta arena (mapas grandes x pequenos):
+      #   always            -> nick sempre visível (mapas grandes)
+      #   hideforotherteams -> esconde o nick do escondedor do procurador (mapas pequenos)
+      #   never             -> esconde o nick de todos
+      nametag-visibility: never
 ```
 
 `hunters` define a quantidade de procuradores sorteados no primeiro round. `hider-hits` define quantos golpes o escondedor aguenta. `rounds` e `round-seconds` controlam a duração da partida. `enabled: false` impede novas entradas na arena. Com `catch-by-damage: false`, o padrão é a captura após os golpes configurados; as outras habilidades permanecem desligadas.
+
+### Visibilidade do nick por arena
+
+Cada arena decide como o nick aparece no jogo, o que permite usar o mesmo plugin em mapas grandes e pequenos:
+
+- `always` — o nick fica sempre visível. Ideal para **mapas grandes**, onde o procurador precisa localizar os escondedores.
+- `hideforotherteams` — o nick do **escondedor** some para o **procurador** (e o procurador continua visível). Ideal para **mapas pequenos**, onde esconder o nick é essencial.
+- `never` — o nick some para todos.
+
+A troca é feita pelo scoreboard interno do plugin, então **não** depende mais do time global `ocultar`. Basta ajustar o valor na arena e rodar `/esconde reload`; se a arena estiver apenas aguardando jogadores, a nova visibilidade é aplicada sem expulsá-los.
 
 A roleta é configurada globalmente no mesmo `config.yml`:
 
@@ -299,15 +315,7 @@ A translocação usa uma posição aleatória dentro do retângulo definido por 
 
 O item `maps` usa `FILLED_MAP` e executa `[MENU] mapasEsc`. A ação `[MENU] nome` é convertida pelo plugin em `menu nome` executado pelo jogador; ajuste o comando se o seu plugin de menus usar outra sintaxe. A lã não é mais entregue ao jogador após a partida, evitando que um comando de entrada seja executado enquanto ele ainda está associado a uma arena.
 
-Para ocultar os nicknames, além do scoreboard interno, o plugin executa durante a entrada na partida:
-
-```text
-/team add ocultar
-/team modify ocultar nametagVisibility never
-/team join ocultar <jogador>
-```
-
-Ao sair, o jogador é removido desse time.
+A visibilidade dos nicknames é controlada pelo scoreboard interno do plugin, com duas equipes (`esconde_hunters` e `esconde_hiders`) que também definem o **prefixo e a cor de cada time no TAB** (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde). O modo usado em cada arena é o `mechanics.nametag-visibility` descrito acima. O antigo time global `ocultar` não é mais necessário; ao sair da arena, o jogador é devolvido ao scoreboard anterior.
 
 
 ## Integridade de sessões e espectadores (1.3.3+)
@@ -342,6 +350,16 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. O espectador entra em `ADVENTURE`, invisível e sem colisão, sem depender do modo `SPECTATOR`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.3
+
+O release compilado está em `release/Esconde-Esconde-1.4.3-paper-26.2-release.jar`.
+
+### Correções e novidades da 1.4.3
+
+- **Nick controlado por arena:** cada arena agora usa `mechanics.nametag-visibility` (`always`, `hideforotherteams` ou `never`). Assim é possível deixar o nick visível em mapas grandes e escondê-lo do procurador em mapas pequenos, sem depender de time global.
+- **Esconder do procurador:** com `hideforotherteams`, o nick do escondedor some para o procurador enquanto o procurador permanece visível.
+- **Equipes no TAB corrigidas:** o scoreboard e as equipes (`esconde_hunters` / `esconde_hiders`) passam a ser criados **uma única vez** por partida, em vez de recriados a cada tick. Com isso os times aparecem no TAB com o prefixo e as cores corretas (`[PEGADOR]` vermelho, `[ESCONDEDOR]` verde), e as entradas dos jogadores são sincronizadas conforme os papéis mudam.
 
 ## Release 1.4.2
 
