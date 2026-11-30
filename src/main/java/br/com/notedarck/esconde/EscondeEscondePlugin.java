@@ -20,6 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     private ArenaManager arenas;
@@ -43,6 +44,10 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
             new EscondePlaceholderExpansion(this).register();
             getLogger().info("PlaceholderAPI detectado: %esconde_players_<arena>% registrado.");
         }
+        if (getServer().getPluginManager().getPlugin("TAB") != null) {
+            if (new TabHook(this).register())
+                getLogger().info("TAB detectado: %esconde_...% registrado direto no TAB (não precisa do PlaceholderAPI).");
+        }
         getLogger().info("Esconde-Esconde " + getDescription().getVersion() + " ativado com gerenciamento transacional de sessões.");
     }
 
@@ -56,6 +61,35 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     public GameManager games() { return games; }
     public ItemManager items() { return items; }
     public PointsStore points() { return points; }
+
+    /** Partida em que o jogador está (null se não estiver jogando). */
+    public ArenaGame gameOf(UUID id) { return games == null || id == null ? null : games.gameOf(id); }
+
+    /** Papel do jogador como texto ("escondedor"/"procurador"); vazio fora da partida. */
+    public String roleName(UUID id) {
+        ArenaGame.Role role = role(id);
+        return role == null ? "" : (role == ArenaGame.Role.HUNTER ? "procurador" : "escondedor");
+    }
+
+    /** Prefixo do time usado pelo TAB ("[PEGADOR] "/"[ESCONDEDOR] "); vazio fora da partida. */
+    public String tagPrefix(UUID id) {
+        ArenaGame.Role role = role(id);
+        return role == null ? "" : (role == ArenaGame.Role.HUNTER ? "§c[PEGADOR] §f" : "§a[ESCONDEDOR] §f");
+    }
+
+    /** "true" quando o nick do escondedor deve sumir nesta arena (nametag-visibility). */
+    public boolean hideNametag(UUID id) {
+        ArenaGame game = gameOf(id);
+        if (game == null || game.role(id) != ArenaGame.Role.HIDER) return false;
+        String mode = game.nametagVisibility();
+        return mode.equals("never") || mode.equals("hideforotherteams") || mode.equals("hide-for-other-teams");
+    }
+
+    /** Papel do jogador na partida; null se não estiver jogando. */
+    public ArenaGame.Role role(UUID id) {
+        ArenaGame game = gameOf(id);
+        return game == null ? null : game.role(id);
+    }
 
     public void reloadAll() {
         reloadConfig();

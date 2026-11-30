@@ -40,32 +40,21 @@ public final class EscondePlaceholderExpansion extends PlaceholderExpansion {
             return game == null ? "" : game.state().name();
         }
 
+        UUID uuid = player == null ? null : player.getUniqueId();
+
         // Função atual do jogador: usada pelo TAB (prefixo [PEGADOR]/[ESCONDEDOR]) e por holograms.
-        ArenaGame.Role role = roleOf(player);
-        if (lower.equals("role")) {
-            return role == null ? "" : (role == ArenaGame.Role.HUNTER ? "procurador" : "escondedor");
-        }
-        if (lower.equals("tagprefix") || lower.equals("team_prefix")) {
-            if (role == null) return "";
-            return role == ArenaGame.Role.HUNTER ? "§c[PEGADOR] §f" : "§a[ESCONDEDOR] §f";
-        }
-        if (lower.equals("hide_nametag")) {
-            // "true" quando o nick do escondedor deve sumir (nametag-visibility = never / hideforotherteams).
-            if (player == null || role != ArenaGame.Role.HIDER) return "false";
-            ArenaGame game = plugin.games().gameOf(player.getUniqueId());
-            if (game == null) return "false";
-            String mode = game.nametagVisibility();
-            return (mode.equals("never") || mode.equals("hideforotherteams") || mode.equals("hide-for-other-teams")) ? "true" : "false";
-        }
+        if (lower.equals("role")) return plugin.roleName(uuid);
+        if (lower.equals("tagprefix") || lower.equals("team_prefix")) return plugin.tagPrefix(uuid);
+        if (lower.equals("hide_nametag")) return plugin.hideNametag(uuid) ? "true" : "false";
 
         PointsStore store = plugin.points();
         if (store != null) {
-            if (lower.equals("points")) return String.valueOf(store.points(player == null ? null : player.getUniqueId()));
+            if (lower.equals("points")) return String.valueOf(store.points(uuid));
             if (lower.startsWith("points_")) {
                 UUID id = store.resolve(params.substring("points_".length()));
                 return String.valueOf(store.points(id));
             }
-            if (lower.equals("wins")) return String.valueOf(store.wins(player == null ? null : player.getUniqueId()));
+            if (lower.equals("wins")) return String.valueOf(store.wins(uuid));
             if (lower.startsWith("wins_")) {
                 UUID id = store.resolve(params.substring("wins_".length()));
                 return String.valueOf(store.wins(id));
@@ -87,12 +76,5 @@ public final class EscondePlaceholderExpansion extends PlaceholderExpansion {
             }
         }
         return null;
-    }
-
-    /** Papel do jogador na partida em que está (null se não estiver jogando). */
-    private ArenaGame.Role roleOf(OfflinePlayer player) {
-        if (player == null) return null;
-        ArenaGame game = plugin.games().gameOf(player.getUniqueId());
-        return game == null ? null : game.role(player.getUniqueId());
     }
 }

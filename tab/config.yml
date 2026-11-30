@@ -16,7 +16,7 @@
 #  (o prefixo é aplicado no groups.yml — veja o tab/groups.yml)
 #
 #  PARA VER OS TIMES no TAB:
-#    1) instale o PlaceholderAPI;
+#    1) o plugin Esconde-Esconde registra %esconde_...% direto na API do TAB (não precisa do PlaceholderAPI);
 #    2) cole o groups.yml (tabprefix/tagprefix) — é ele que mostra o prefixo;
 #    3) o scoreboard-teams abaixo agrupa escondedores juntos e procuradores juntos.
 # ============================================================================

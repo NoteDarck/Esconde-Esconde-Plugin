@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.10 faz o plugin registrar os placeholders `%esconde_...%` **direto na API do TAB** (`%esconde_role%`, `%esconde_tagprefix%`, `%esconde_hide_nametag%`, `%esconde_points%`, `%esconde_wins%`), então o TAB resolve os times **sem precisar do PlaceholderAPI**. O PlaceholderAPI continua opcional para os demais placeholders (ex.: `%esconde_top_1_name%` e `%esconde_points_<jogador>%`).
+
 A versão 1.4.9 adiciona **pontuação por jogador**: quem vence a rodada ganha pontos, salvos em `points.yml` por UUID e disponíveis para **holograms (FancyHolograms)** e para o **TAB** via placeholders (`%esconde_points%`, `%esconde_points_<jogador>%`, `%esconde_wins%`, `%esconde_top_1_name%`/`%esconde_top_1_points%`). Também expõe `%esconde_tagprefix%` e `%esconde_hide_nametag%` para o TAB cuidar dos prefixos `[PEGADOR]`/`[ESCONDEDOR]` e de esconder o nick, sem o plugin brigar pelo scoreboard.
 
 A versão 1.4.8 volta o combate ao **PvP real**: durante a caçada o dano entre times opostos é liberado de verdade e o escondedor só é capturado quando a **vida chega a zero** (não existe mais a mecânica de "golpes"/`hider-hits`). Um procurador morto em combate reaparece no spawn de procurador mantendo a função. As **desconexões** deixam de derrubar a partida: com **dois ou mais jogadores** restantes o jogo continua e a condição de vitória é reavaliada (a partida só é encerrada quando sobra menos de dois). Também adiciona o comando de **times** `/esconde time listar|definir` para ver e alterar as equipes durante a partida.
@@ -24,11 +26,11 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 - Paper 26.2.
 - Java 25 ou superior.
-- PlaceholderAPI é opcional: sem ele o plugin funciona normalmente, mas os placeholders `%esconde_...%` não ficam disponíveis.
+- PlaceholderAPI é opcional. Sem ele, os placeholders `%esconde_...%` ainda funcionam **dentro do TAB** (o plugin os registra direto na API do TAB); para usá-los em holograms, scoreboards e outros plugins, instale o PlaceholderAPI.
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.9-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.10-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -147,7 +149,7 @@ scoreboard-teams:
   enabled: true
 ```
 
-Para reproduzir o efeito do plugin (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde, e esconder o nick quando a arena pedir), o plugin expõe dois placeholders que o TAB consome direto:
+Para reproduzir o efeito do plugin (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde, e esconder o nick quando a arena pedir), o plugin registra os placeholders **direto na API do TAB** (não precisa do PlaceholderAPI) e o TAB os consome:
 
 ```yaml
 scoreboard-teams:
@@ -526,6 +528,15 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.10
+
+O release compilado está em `release/Esconde-Esconde-1.4.10-paper-26.2-release.jar`.
+
+### Novidades da 1.4.10
+
+- **Integração nativa com o TAB (sem PlaceholderAPI):** ao detectar o TAB (`softdepend`), o plugin registra na API do TAB os placeholders `%esconde_role%`, `%esconde_tagprefix%`, `%esconde_hide_nametag%`, `%esconde_points%` e `%esconde_wins%`. Assim o TAB mostra os times (`[PEGADOR]`/`[ESCONDEDOR]`) e esconde o nick **mesmo sem o PlaceholderAPI instalado**.
+- **PlaceholderAPI segue opcional:** continua sendo usado para os placeholders que dependem de parâmetro (ex.: `%esconde_top_1_name%`, `%esconde_points_<jogador>%`) em holograms, scoreboards e outros plugins.
 
 ## Release 1.4.9
 
