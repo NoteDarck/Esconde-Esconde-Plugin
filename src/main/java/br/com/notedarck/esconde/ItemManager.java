@@ -6,7 +6,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.configuration.Configuration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -60,9 +59,11 @@ public final class ItemManager {
     }
 
     public boolean enabled(String id) { return config.getBoolean("items." + id + ".enabled", false); }
-    public int slot(String id) { return Math.max(0, Math.min(35, config.getInt("items." + id + ".slot", -1))); }
+    /** Retorna -1 quando o slot não está configurado, para give() cair no addItem em vez do slot 0. */
+    public int slot(String id) { int raw = config.getInt("items." + id + ".slot", -1); return raw < 0 ? -1 : Math.max(0, Math.min(35, raw)); }
     public boolean allowMove(String id) { return config.getBoolean("items." + id + ".allow-move", true); }
     public boolean allowDrop(String id) { return config.getBoolean("items." + id + ".allow-drop", true); }
+    public String click(String id) { return config.getString("items." + id + ".click", "ANY").toUpperCase(Locale.ROOT); }
     public List<String> actions(String id) { return config.getStringList("items." + id + ".actions"); }
 
     public ItemStack create(String id) {

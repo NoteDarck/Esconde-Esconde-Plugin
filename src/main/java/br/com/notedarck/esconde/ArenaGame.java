@@ -8,7 +8,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -71,7 +70,6 @@ public final class ArenaGame {
         players.add(id);
         saved.put(id, snapshot);
         try {
-            plugin.showNameTag(p);
             if (plugin.getConfig().getBoolean("settings.clear-inventory-on-join", true)) p.getInventory().clear();
             if (!p.teleport(arena.lobby())) throw new IllegalStateException("teleporte para o lobby retornou false");
             plugin.items().give(p, "exit");
@@ -87,12 +85,11 @@ public final class ArenaGame {
             plugin.getLogger().warning("Falha transacional ao inserir " + p.getName() + " na arena " + arena.id() + ": " + ex.getMessage());
             players.remove(id);
             saved.remove(id);
-            plugin.showNameTag(p);
             snapshot.restore(p);
             return false;
         }
     }
-    public boolean leave(Player p) { if (p == null || !players.remove(p.getUniqueId())) return false; bossBar.removePlayer(p); plugin.showNameTag(p); roles.remove(p.getUniqueId()); translocations.remove(p.getUniqueId()); hiderHits.remove(p.getUniqueId()); fireworkTimers.remove(p.getUniqueId()); pendingRespawns.remove(p.getUniqueId()); restore(p); plugin.msg(p, "left", Map.of("arena", arena.id())); handleDeparture(); return true; }
+    public boolean leave(Player p) { if (p == null || !players.remove(p.getUniqueId())) return false; bossBar.removePlayer(p); roles.remove(p.getUniqueId()); translocations.remove(p.getUniqueId()); hiderHits.remove(p.getUniqueId()); fireworkTimers.remove(p.getUniqueId()); pendingRespawns.remove(p.getUniqueId()); restore(p); plugin.msg(p, "left", Map.of("arena", arena.id())); handleDeparture(); return true; }
     public boolean joinSpectator(Player p) {
         if (p == null || !canJoinSpectator() || plugin.games().membership(p.getUniqueId()) != null) return false;
         UUID id = p.getUniqueId();
@@ -233,6 +230,7 @@ public final class ArenaGame {
     public void onFireworkUsed(Player p) {
         if (p == null || role(p.getUniqueId()) != Role.HIDER) return;
         fireworkTimers.put(p.getUniqueId(), arena.fireworkIntervalSeconds());
+        removeConfiguredItem(p, "hider-firework");
         if (p.isGlowing()) { p.setGlowing(false); p.sendActionBar("§aVocê usou fogos e ficou invisível novamente."); }
     }
     public void onHunterHit(Player hunter, Player hider) {
@@ -290,11 +288,6 @@ public final class ArenaGame {
         p.getInventory().setBoots(plugin.items().create(team + "-boots"));
     }
 
-    private void armor(Player p, Color color) { ItemStack h=colored(Material.LEATHER_HELMET,color), c=colored(Material.LEATHER_CHESTPLATE,color), l=colored(Material.LEATHER_LEGGINGS,color), b=colored(Material.LEATHER_BOOTS,color); p.getInventory().setHelmet(h);p.getInventory().setChestplate(c);p.getInventory().setLeggings(l);p.getInventory().setBoots(b); }
-    private ItemStack colored(Material m, Color c) { ItemStack i=new ItemStack(m); if(i.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta meta){meta.setColor(c);i.setItemMeta(meta);} return i; }
-    private ItemStack item(Material m,String name){ItemStack i=new ItemStack(m);ItemMeta meta=i.getItemMeta();meta.setDisplayName(ChatColor.translateAlternateColorCodes('&',name));i.setItemMeta(meta);return i;}
-    private ItemStack enchantedItem(Material material, String name, Enchantment enchantment, int level) { ItemStack i = item(material, name); i.addUnsafeEnchantment(enchantment, level); return i; }
-    private ItemStack fireworkItem(){ItemStack i=new ItemStack(Material.FIREWORK_ROCKET,2);ItemMeta m=i.getItemMeta();m.setDisplayName("§cFogos do Escondedor");i.setItemMeta(m);return i;}
     private void firework(Player p, Color color){if(!arena.fireworks()||p.getWorld()==null)return;Firework f=p.getWorld().spawn(p.getLocation(),Firework.class);FireworkMeta m=f.getFireworkMeta();m.addEffect(FireworkEffect.builder().withColor(color).with(FireworkEffect.Type.BALL_LARGE).flicker(true).trail(true).build());m.setPower(0);f.setFireworkMeta(m);}
     public boolean translocate(Player p){ if(state != State.HIDING && state != State.HUNTING || role(p.getUniqueId()) != Role.HIDER || !arena.translocation() || translocations.getOrDefault(p.getUniqueId(),0) >= 1) return false; Location a=arena.pos1(),b=arena.pos2(); if(a==null||b==null) return false; double x=Math.min(a.getX(),b.getX())+1+random.nextDouble()*Math.max(1,Math.abs(a.getX()-b.getX())-2); double z=Math.min(a.getZ(),b.getZ())+1+random.nextDouble()*Math.max(1,Math.abs(a.getZ()-b.getZ())-2); Location target=new Location(a.getWorld(),x,a.getY()+1,z,p.getLocation().getYaw(),p.getLocation().getPitch()); p.teleport(target); translocations.put(p.getUniqueId(),1); removeConfiguredItem(p, "hider-teleport"); p.sendTitle("§dTRANSLOCAÇÃO","§fVocê mudou de esconderijo",2,25,5); firework(p,Color.FUCHSIA); return true; }
     private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); ensureBoard();
@@ -387,10 +380,10 @@ public final class ArenaGame {
         bossBar.removePlayer(p);
         if (spectators.remove(id)) { savedSpectators.remove(id); return; }
         if (!players.remove(id)) return;
-        roles.remove(id); translocations.remove(id); hiderHits.remove(id); fireworkTimers.remove(id); pendingRespawns.remove(id); saved.remove(id); plugin.showNameTag(p);
+        roles.remove(id); translocations.remove(id); hiderHits.remove(id); fireworkTimers.remove(id); pendingRespawns.remove(id); saved.remove(id);
         handleDeparture();
     }
-    private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());}returnToExit(p); removeConfiguredItem(p, "random-join"); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
+    private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);ScoreboardManager sm=Bukkit.getScoreboardManager();if(sm!=null)p.setScoreboard(sm.getMainScoreboard());}returnToExit(p); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
     private void restoreSpectator(Player p){if(p==null)return;
         // Desfaz todo o estado de espectador (invisibilidade, voo, colisão e brilho) antes de devolver o jogador.
         p.setInvisible(false);p.setCollidable(true);p.setFlying(false);p.setAllowFlight(false);p.setGlowing(false);
@@ -403,7 +396,7 @@ public final class ArenaGame {
             if(sm!=null)p.setScoreboard(sm.getMainScoreboard());
         }
         returnToExit(p);}
-    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);plugin.showNameTag(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
+    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();hiderHits.clear();fireworkTimers.clear();pendingRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
     public void shutdown(){cleanup();bossBar.removeAll();}
     private static final class SavedPlayer{final Location location;final ItemStack[] contents,armor;final GameMode mode;final Scoreboard scoreboard;final int food,level;final float exp;SavedPlayer(Player p){location=p.getLocation();contents=p.getInventory().getContents().clone();armor=p.getInventory().getArmorContents().clone();mode=p.getGameMode();scoreboard=p.getScoreboard();food=p.getFoodLevel();level=p.getLevel();exp=p.getExp();}void restore(Player p){p.getInventory().setContents(contents);p.getInventory().setArmorContents(armor);p.setGameMode(mode);p.setScoreboard(scoreboard == null ? Bukkit.getScoreboardManager().getMainScoreboard() : scoreboard);p.setFoodLevel(food);p.setLevel(level);p.setExp(exp);p.teleport(location);p.setFireTicks(0);}}
 }

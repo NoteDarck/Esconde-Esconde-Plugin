@@ -30,7 +30,6 @@ public final class ArenaDefinition {
     public boolean translocation() { return config.getBoolean(p("mechanics.translocation"), false); }
     public boolean fireworks() { return config.getBoolean(p("mechanics.fireworks"), false); }
     public boolean catchByDamage() { return config.getBoolean(p("mechanics.catch-by-damage"), false); }
-    public boolean disableLocatorBar() { return config.getBoolean(p("mechanics.disable-locator-bar"), true); }
     public boolean hideNametags() { return config.getBoolean(p("mechanics.hide-nametags"), true); }
     public String nametagVisibility() {
         String value = config.getString(p("mechanics.nametag-visibility"));

@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.6 corrige uma rodada de bugs da auditoria: fogo amigo entre jogadores e o dano vanilla que derrubava o escondedor em um único toque (ignorando a mecânica de vida/golpes), o foguete duplicado ao usar o item de fogos, o item "Próximo mapa" do espectador quando todas as arenas estão em partida, o slot padrão dos itens (`slot: -1`) e a leitura da chave `click` dos itens. Também remove código e configuração mortos.
+
 A versão 1.4.5 corrige o **espectador**: ele agora entra no modo `SPECTATOR` de verdade (atravessa blocos, voa livremente e acompanha um jogador ao clicar nele) e, ao sair — pelo comando, pelo item ou por queda do servidor — tem **todo** o estado de espectador desfeito (invisibilidade, voo, colisão e brilho), sem ficar preso invisível depois da partida.
 
 A versão 1.4.4 corrige a entrada de um terceiro jogador durante a contagem inicial (antes ele era recusado como "arena cheia" e nem conseguia assistir) e adiciona na barra de ação do **escondedor** um contador com o tempo restante até ele ficar visível (`glowing`) por não usar fogos de artifício.
@@ -20,7 +22,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.5-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.6-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -354,6 +356,19 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.6
+
+O release compilado está em `release/Esconde-Esconde-1.4.6-paper-26.2-release.jar`.
+
+### Correções da 1.4.6
+
+- **Combate entre os times:** durante a caçada só o procurador pode acertar o escondedor, e o golpe agora alimenta a mecânica de golpes do plugin (vida visual) em vez do dano vanilla, que derrubava o escondedor com um único toque. Antes, qualquer jogador podia ferir qualquer outro (fogo amigo) e a mecânica de golpes nunca era aplicada.
+- **Foguete duplicado:** usar o item de fogos não dispara mais o foguete vanilla em paralelo, o que consumia dois fogos e criava dois efeitos.
+- **"Próximo mapa" do espectador:** quando todas as arenas estão em partida, o item passa a levar o espectador para a próxima arena que aceita espectador, em vez de falhar com "nenhuma arena disponível".
+- **Slots de item:** a chave `slot` ausente (ou `-1`) agora respeita o encaixe automático no inventário, em vez de forçar o item no primeiro slot.
+- **Clique dos itens:** o `interact` passa a respeitar a chave `click` do `items.yml` (`ANY`/`RIGHT`/`LEFT`), ignora a mão secundária e evita disparos duplicados.
+- **Limpeza:** removidos o time global legado de nametag no scoreboard principal, o método não usado de locator bar por arena e duas chaves de espectador sem efeito no `config.yml`.
 
 ## Release 1.4.5
 

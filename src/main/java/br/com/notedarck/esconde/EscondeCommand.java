@@ -78,8 +78,11 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // Sem nome de arena o jogador nunca entra como espectador: só mudanças explícitas de arena permitem assistir.
-        GameManager.EntryResult result = plugin.games().enterOrSwitch(player, id, explicit);
+        // Vira espectador quando a arena foi escolhida com nome ou quando não há mais vaga de jogador
+        // (é o caso do item "Próximo mapa", que usa /esconde entrar sorteado).
+        ArenaGame chosen = plugin.games().game(id);
+        boolean allowSpectator = explicit || (chosen != null && !chosen.canJoin());
+        GameManager.EntryResult result = plugin.games().enterOrSwitch(player, id, allowSpectator);
         switch (result) {
             case JOINED -> plugin.msg(sender, "joined", Map.of("arena", definition.id(), "players", String.valueOf(plugin.games().game(id).players())));
             case SPECTATOR -> sender.sendMessage("§aVocê entrou como espectador da arena §f" + definition.id() + "§a.");
@@ -159,8 +162,12 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
 
     private ArenaDefinition gDef(ArenaGame game) { return plugin.arenas().get(game.id()); }
     private String bestArena() {
-        // Só considera arenas que aceitam entrada como jogador; espectador apenas com /esconde entrar <arena>.
-        List<ArenaDefinition> choices = plugin.arenas().all().stream().filter(d -> d.enabled() && d.ready() && plugin.games().game(d.id()) != null && plugin.games().game(d.id()).canJoin()).toList();
+        // Prioriza arenas com vaga para jogador; se todas estiverem em partida, cai para as que
+        // aceitam espectador (usado pelo item "Próximo mapa" do espectador).
+        List<ArenaDefinition> choices = plugin.arenas().all().stream()
+                .filter(d -> d.enabled() && d.ready() && plugin.games().game(d.id()) != null && plugin.games().game(d.id()).canJoin()).toList();
+        if (choices.isEmpty()) choices = plugin.arenas().all().stream()
+                .filter(d -> d.enabled() && d.ready() && plugin.games().game(d.id()) != null && plugin.games().game(d.id()).canJoinSpectator()).toList();
         if (choices.isEmpty()) return null;
         List<ArenaDefinition> occupied = choices.stream().filter(d -> plugin.games().game(d.id()).players() > 0).toList();
         if (!occupied.isEmpty()) choices = occupied;

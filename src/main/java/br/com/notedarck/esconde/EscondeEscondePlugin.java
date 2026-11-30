@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -14,6 +15,7 @@ import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -97,29 +99,23 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
         return text.replace("%player%", player.getName()).replace("%arena%", game == null ? "" : game.id());
     }
 
-    public void hideNameTag(Player player) {
-        getServer().dispatchCommand(getServer().getConsoleSender(), "team add ocultar");
-        getServer().dispatchCommand(getServer().getConsoleSender(), "team modify ocultar nametagVisibility never");
-        getServer().dispatchCommand(getServer().getConsoleSender(), "team join ocultar " + player.getName());
-    }
-    public void showNameTag(Player player) {
-        getServer().dispatchCommand(getServer().getConsoleSender(), "team leave " + player.getName());
-    }
-
     @EventHandler public void quit(PlayerQuitEvent e) { games.onQuit(e.getPlayer()); }
     @EventHandler public void kick(PlayerKickEvent e) { games.onQuit(e.getPlayer()); }
     @EventHandler public void damage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player victim)) return;
         ArenaGame g = games.gameOf(victim.getUniqueId());
         if (g == null || g.state() == ArenaGame.State.WAITING) return;
-        if (e instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Player attacker
-                && g.role(attacker.getUniqueId()) != null
-                && g.role(victim.getUniqueId()) != null
-                && g.state() == ArenaGame.State.HUNTING) {
-            // PvP real: o escondedor precisa perder toda a vida para ser capturado.
+        // Só o procurador acerta o escondedor durante a caçada; o golpe alimenta a mecânica de
+        // golpes do plugin (vida visual) em vez do dano vanilla, que mataria em um único toque.
+        if (g.state() == ArenaGame.State.HUNTING
+                && e instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Player attacker
+                && g.role(attacker.getUniqueId()) == ArenaGame.Role.HUNTER
+                && g.role(victim.getUniqueId()) == ArenaGame.Role.HIDER) {
+            e.setCancelled(true);
+            g.onHunterHit(attacker, victim);
             return;
         }
-        // Durante a preparação e contra entidades/danos inválidos, não há dano.
+        // Aliados/fogo amigo e dano de ambiente/preparação são sempre anulados.
         e.setCancelled(true);
     }
     @EventHandler public void regain(EntityRegainHealthEvent e) {
@@ -134,15 +130,30 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
         if (g != null) g.onRespawn(e.getPlayer(), e);
     }
     @EventHandler public void interact(PlayerInteractEvent e) {
+        // Só a mão principal conta; evita disparo duplicado quando o item está na mão secundária.
+        if (e.getHand() == EquipmentSlot.OFF_HAND) return;
+        Action action = e.getAction();
         ArenaGame g = games.gameOf(e.getPlayer().getUniqueId());
         String itemId = items.id(e.getItem());
         if (itemId != null && !items.actions(itemId).isEmpty()) {
+            // Respeita a chave "click" do items.yml (ANY / RIGHT / LEFT).
+            if (!clickMatches(items.click(itemId), action)) return;
             e.setCancelled(true);
             runItemActions(e.getPlayer(), itemId);
             return;
         }
         if (e.getItem() == null || e.getItem().getType() != Material.ENDER_PEARL) return;
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
         if (g != null) { e.setCancelled(true); g.translocate(e.getPlayer()); }
+    }
+    private boolean clickMatches(String click, Action action) {
+        boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
+        boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
+        return switch (click) {
+            case "RIGHT", "RIGHT_CLICK" -> right;
+            case "LEFT", "LEFT_CLICK" -> left;
+            default -> right || left;
+        };
     }
     @EventHandler public void move(PlayerMoveEvent e) {
         ArenaGame g = games.gameOf(e.getPlayer().getUniqueId()); if (g == null) return;
@@ -170,9 +181,13 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     }
     @EventHandler public void item(PlayerInteractEvent e) {
         if (e.getItem() == null || e.getItem().getType() != Material.FIREWORK_ROCKET) return;
+        if (e.getHand() == EquipmentSlot.OFF_HAND) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         ArenaGame g = games.gameOf(e.getPlayer().getUniqueId());
         if (g != null && (g.state() == ArenaGame.State.HIDING || g.state() == ArenaGame.State.HUNTING)
                 && g.role(e.getPlayer().getUniqueId()) == ArenaGame.Role.HIDER) {
+            // Cancela o foguete vanilla para não consumir/disparar o fogo em duplicidade.
+            e.setCancelled(true);
             e.getPlayer().getWorld().spawn(e.getPlayer().getLocation(), org.bukkit.entity.Firework.class);
             g.onFireworkUsed(e.getPlayer());
         }

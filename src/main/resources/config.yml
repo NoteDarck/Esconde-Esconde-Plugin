@@ -26,9 +26,8 @@ role-roulette:
   reveal-ticks: 30
 spectator-settings:
   enabled: true
+  # Permite assistir partidas em andamento (somente via /esconde entrar <arena>).
   allow-join-during-game: true
-  allow-join-during-final-round: true
-  allow-join-when-arena-full: true
   max-spectators-per-arena: 20
 messages:
   prefix: '&8[&6Esconde&8] &r'
