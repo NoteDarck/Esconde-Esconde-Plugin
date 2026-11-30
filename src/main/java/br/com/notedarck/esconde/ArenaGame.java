@@ -290,22 +290,37 @@ public final class ArenaGame {
 
     private void firework(Player p, Color color){if(!arena.fireworks()||p.getWorld()==null)return;Firework f=p.getWorld().spawn(p.getLocation(),Firework.class);FireworkMeta m=f.getFireworkMeta();m.addEffect(FireworkEffect.builder().withColor(color).with(FireworkEffect.Type.BALL_LARGE).flicker(true).trail(true).build());m.setPower(0);f.setFireworkMeta(m);}
     public boolean translocate(Player p){ if(state != State.HIDING && state != State.HUNTING || role(p.getUniqueId()) != Role.HIDER || !arena.translocation() || translocations.getOrDefault(p.getUniqueId(),0) >= 1) return false; Location a=arena.pos1(),b=arena.pos2(); if(a==null||b==null) return false; double x=Math.min(a.getX(),b.getX())+1+random.nextDouble()*Math.max(1,Math.abs(a.getX()-b.getX())-2); double z=Math.min(a.getZ(),b.getZ())+1+random.nextDouble()*Math.max(1,Math.abs(a.getZ()-b.getZ())-2); Location target=new Location(a.getWorld(),x,a.getY()+1,z,p.getLocation().getYaw(),p.getLocation().getPitch()); p.teleport(target); translocations.put(p.getUniqueId(),1); removeConfiguredItem(p, "hider-teleport"); p.sendTitle("§dTRANSLOCAÇÃO","§fVocê mudou de esconderijo",2,25,5); firework(p,Color.FUCHSIA); return true; }
-    private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); ensureBoard();
+    private void updateUi(){ double progress=remaining<=0?0:Math.min(1.0,remaining/(double)Math.max(1, state==State.HIDING?arena.preparationSeconds():arena.roundSeconds())); bossBar.setProgress(progress); bossBar.setTitle("§6"+arena.id()+" §8| §f"+stateName()+" §8| §e"+format(remaining)); ensureBoard(); updateBoard();
+        for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);
+            StringBuilder bar = new StringBuilder("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());
+            // Timer de glow na tela do escondedor: mostra quanto tempo falta para ele ficar visível por não usar fogos.
+            if (arena.fireworks() && role(p.getUniqueId()) == Role.HIDER && (state == State.HIDING || state == State.HUNTING)) {
+                int left = fireworkTimers.getOrDefault(p.getUniqueId(), arena.fireworkIntervalSeconds());
+                bar.append(" §8| §dGlow em §f").append(Math.max(0, left)).append("s");
+            }
+            p.sendActionBar(bar.toString());
+            // Só assume o scoreboard do jogador quando o plugin realmente gerencia um; senão deixa TAB/RealScoreboard no controle.
+            if(gameBoard!=null && p.getScoreboard()!=gameBoard)p.setScoreboard(gameBoard);}}
+    /** Atualiza equipes e sidebar do scoreboard próprio; cada parte só é aplicada se a config de compatibilidade permitir. */
+    private void updateBoard() {
         if (gameBoard == null) return;
-        Set<String> wanted = new HashSet<>();
-        for (UUID id : players) { Player target = Bukkit.getPlayer(id); if (target != null) wanted.add(target.getName()); }
-        for (Team team : new Team[]{huntersTeam, hidersTeam})
-            for (String entry : new ArrayList<>(team.getEntries()))
-                if (!wanted.contains(entry)) team.removeEntry(entry);
-        for (UUID id : players) {
-            Player target = Bukkit.getPlayer(id);
-            if (target == null) continue;
-            boolean isHunter = role(id) == Role.HUNTER;
-            Team roleTeam = isHunter ? huntersTeam : hidersTeam;
-            Team otherTeam = isHunter ? hidersTeam : huntersTeam;
-            if (otherTeam.hasEntry(target.getName())) otherTeam.removeEntry(target.getName());
-            if (!roleTeam.hasEntry(target.getName())) roleTeam.addEntry(target.getName());
+        if (teamsEnabled()) {
+            Set<String> wanted = new HashSet<>();
+            for (UUID id : players) { Player target = Bukkit.getPlayer(id); if (target != null) wanted.add(target.getName()); }
+            for (Team team : new Team[]{huntersTeam, hidersTeam})
+                for (String entry : new ArrayList<>(team.getEntries()))
+                    if (!wanted.contains(entry)) team.removeEntry(entry);
+            for (UUID id : players) {
+                Player target = Bukkit.getPlayer(id);
+                if (target == null) continue;
+                boolean isHunter = role(id) == Role.HUNTER;
+                Team roleTeam = isHunter ? huntersTeam : hidersTeam;
+                Team otherTeam = isHunter ? hidersTeam : huntersTeam;
+                if (otherTeam.hasEntry(target.getName())) otherTeam.removeEntry(target.getName());
+                if (!roleTeam.hasEntry(target.getName())) roleTeam.addEntry(target.getName());
+            }
         }
+        if (!sidebarEnabled()) return;
         Objective o = gameBoard.getObjective("esconde");
         if (o == null) { o = gameBoard.registerNewObjective("esconde","dummy","§6§l"+arena.id().toUpperCase()); o.setDisplaySlot(DisplaySlot.SIDEBAR); }
         for (String line : sidebarLines) gameBoard.resetScores(line);
@@ -318,30 +333,30 @@ public final class ArenaGame {
         addLine(o,"§aEscondidos: §f"+hiders(),n--);
         addLine(o,"§7Placar: §f"+hunterWins+" x "+hiderWins,n--);
         addLine(o,"§7----------------§r",n--);
-        for(Player p:online()){if(!bossBar.getPlayers().contains(p))bossBar.addPlayer(p);
-            StringBuilder bar = new StringBuilder("§e"+format(remaining)+" §8| §aEscondidos: §f"+hiders()+" §8| §cProcuradores: §f"+hunters());
-            // Timer de glow na tela do escondedor: mostra quanto tempo falta para ele ficar visível por não usar fogos.
-            if (arena.fireworks() && role(p.getUniqueId()) == Role.HIDER && (state == State.HIDING || state == State.HUNTING)) {
-                int left = fireworkTimers.getOrDefault(p.getUniqueId(), arena.fireworkIntervalSeconds());
-                bar.append(" §8| §dGlow em §f").append(Math.max(0, left)).append("s");
-            }
-            p.sendActionBar(bar.toString());
-            if(p.getScoreboard()!=gameBoard)p.setScoreboard(gameBoard);}}
-    /** Cria o scoreboard e as equipes uma única vez para que persistam no TAB com as cores dos times. */
+    }
+    /** true = o plugin presta a própria sidebar; false = deixa para RealScoreboard/TAB. */
+    private boolean sidebarEnabled() { return plugin.getConfig().getBoolean("compatibility.use-plugin-sidebar", true); }
+    /** true = o plugin cria as equipes (prefixo/nick); false = deixa para o TAB (scoreboard-teams). */
+    private boolean teamsEnabled() { return plugin.getConfig().getBoolean("compatibility.use-plugin-teams", true); }
+    /** Cria o scoreboard próprio e as equipes uma única vez; não cria nada se o plugin não gerencia nem equipes nem sidebar. */
     private void ensureBoard() {
+        boolean sidebar = sidebarEnabled();
+        boolean teams = teamsEnabled();
+        if (!sidebar && !teams) return; // Deixa o scoreboard do jogador 100% com TAB/RealScoreboard.
         ScoreboardManager sm = Bukkit.getScoreboardManager();
         if (sm == null) return;
         if (gameBoard == null) {
             gameBoard = sm.getNewScoreboard();
-            huntersTeam = gameBoard.registerNewTeam("esconde_hunters");
-            hidersTeam = gameBoard.registerNewTeam("esconde_hiders");
-            huntersTeam.setPrefix("§c[PEGADOR] §f");
-            hidersTeam.setPrefix("§a[ESCONDEDOR] §f");
-            huntersTeam.setColor(ChatColor.RED);
-            hidersTeam.setColor(ChatColor.GREEN);
+            if (teams) {
+                huntersTeam = gameBoard.registerNewTeam("esconde_hunters");
+                hidersTeam = gameBoard.registerNewTeam("esconde_hiders");
+                huntersTeam.setPrefix("§c[PEGADOR] §f");
+                hidersTeam.setPrefix("§a[ESCONDEDOR] §f");
+                huntersTeam.setColor(ChatColor.RED);
+                hidersTeam.setColor(ChatColor.GREEN);
+            }
         }
-        applyNametagVisibility(huntersTeam);
-        applyNametagVisibility(hidersTeam);
+        if (teams) { applyNametagVisibility(huntersTeam); applyNametagVisibility(hidersTeam); }
     }
     /** Aplica a visibilidade de nametag configurada na arena; "hideforotherteams" esconde o nick do escondedor apenas do procurador. */
     private void applyNametagVisibility(Team team) {

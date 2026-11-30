@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.7 adiciona compatibilidade com **TAB** e **RealScoreboard**: as chaves `compatibility.use-plugin-sidebar` e `compatibility.use-plugin-teams` permitem ceder a sidebar (para o RealScoreboard) e as equipes/nametags (para o TAB), sem o plugin brigar pelo scoreboard do jogador. Veja o guia em [Compatibilidade com TAB e RealScoreboard](#compatibilidade-com-tab-e-realscoreboard).
+
 A versão 1.4.6 corrige uma rodada de bugs da auditoria: fogo amigo entre jogadores e o dano vanilla que derrubava o escondedor em um único toque (ignorando a mecânica de vida/golpes), o foguete duplicado ao usar o item de fogos, o item "Próximo mapa" do espectador quando todas as arenas estão em partida, o slot padrão dos itens (`slot: -1`) e a leitura da chave `click` dos itens. Também remove código e configuração mortos.
 
 A versão 1.4.5 corrige o **espectador**: ele agora entra no modo `SPECTATOR` de verdade (atravessa blocos, voa livremente e acompanha um jogador ao clicar nele) e, ao sair — pelo comando, pelo item ou por queda do servidor — tem **todo** o estado de espectador desfeito (invisibilidade, voo, colisão e brilho), sem ficar preso invisível depois da partida.
@@ -22,7 +24,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.6-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.7-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -93,6 +95,85 @@ Ajuste `countdown-seconds` para o valor que preferir e rode `/esconde reload` pa
 - BossBar mostra arena, fase e tempo restante.
 - ActionBar mostra tempo e quantidade de jogadores por time; para o escondedor, também mostra quanto falta para ele ficar visível (`glowing`) por não usar fogos.
 - Títulos avisam sorteio, início, 30/10 segundos restantes, liberação e resultados.
+
+## Compatibilidade com TAB e RealScoreboard
+
+O Minecraft só permite que **um** plugin controle a *sidebar* (a lista de linhas na lateral) e **um** controle as *scoreboard teams* (usadas para o prefixo e para esconder o nick acima da cabeça) por jogador por vez. Se o Esconde-Esconde e outro plugin (como **TAB** ou **RealScoreboard**) mexerem nos dois ao mesmo tempo, o último a atualizar ganha e o resultado fica oscilando.
+
+A versão 1.4.7 expõe duas chaves para você decidir quem cuida de cada parte:
+
+```yaml
+compatibility:
+  # true  = o plugin mostra a própria sidebar (rodada, tempo, placar).
+  # false = o plugin não mexe na sidebar; use quando o RealScoreboard/TAB cuidar dela.
+  use-plugin-sidebar: true
+  # true  = o plugin cria as equipes próprias (prefixo [PEGADOR]/[ESCONDEDOR] e esconder o nick).
+  # false = o plugin não cria equipes; use quando o TAB (scoreboard-teams) cuidar dos nametags.
+  use-plugin-teams: true
+```
+
+Depois de alterar, rode `/esconde reload` (ou reinicie o servidor).
+
+### Cenário 1 — sidebar com o RealScoreboard
+
+Se você usa o **RealScoreboard** para a sidebar e quer que ele continue controlando a lateral durante a partida, deixe o plugin cuidar apenas das equipes (nametags/prefixo) e entregue a sidebar ao RealScoreboard:
+
+```yaml
+compatibility:
+  use-plugin-sidebar: false # RealScoreboard cuida da sidebar
+  use-plugin-teams: true    # o plugin ainda cuida das equipes/nametags
+```
+
+O RealScoreboard não gerencia teams por padrão, então normalmente **não** há conflito de nametags; ele só precisa das permissões/recarregamento próprios (`/rsb reload`, permissão `realscoreboard.admin`).
+
+### Cenário 2 — equipes/nametags com o TAB
+
+Se você usa o **TAB (NEZNAMY)** com `scoreboard-teams` habilitado, ele passa a controlar os prefixos e os nametags. Então desligue as equipes do Esconde-Esconde para não brigar pelo mesmo time:
+
+```yaml
+compatibility:
+  use-plugin-sidebar: false # ou true, se preferir a sidebar do plugin
+  use-plugin-teams: false   # TAB cuida dos nametags/prefixos
+```
+
+E no `config.yml` do TAB:
+
+```yaml
+scoreboard-teams:
+  enabled: true
+```
+
+Para reproduzir o efeito do plugin (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde, e esconder o nick quando a arena pedir), configure no TAB:
+
+```yaml
+scoreboard-teams:
+  enabled: true
+  enable-collision: false
+  invisible-nametags: false
+```
+
+O TAB cria times a partir de *sorting/tags*; para alinhar com as equipes do minigame, defina o prefixo por grupo de permissão (por exemplo, grupos `pegador`/`escondedor`) e mantenha o mesmo padrão de nomes. Se você preferir que **o plugin** controle os prefixos e o TAB apenas o tablist/sidebar, então mantenha `use-plugin-teams: true` e desligue `scoreboard-teams` no TAB.
+
+### Cenário 3 — TAB cuidando de tudo
+
+Se o TAB já gerencia tanto a sidebar quanto as equipes, desligue as duas chaves do plugin e ele **não tocará** no scoreboard do jogador (ele não chama `setScoreboard`):
+
+```yaml
+compatibility:
+  use-plugin-sidebar: false
+  use-plugin-teams: false
+```
+
+Nesse modo restam apenas BossBar e ActionBar (rodada, tempo, contadores), que não conflitam com o scoreboard.
+
+### Resumo
+
+| Chave | `true` (padrão) | `false` |
+|---|---|---|
+| `compatibility.use-plugin-sidebar` | O plugin mostra a sidebar (rodada/tempo/placar). | A sidebar fica com o RealScoreboard/TAB. |
+| `compatibility.use-plugin-teams` | O plugin cria as equipes (prefixo/cor e esconder nick). | As equipes ficam com o TAB (`scoreboard-teams`). |
+
+> Regra de ouro: **uma parte, um dono.** Se as duas chaves ficarem `false`, o plugin não mexe no scoreboard do jogador e não haverá conflito com nenhum outro plugin.
 
 ## Comandos
 
@@ -356,6 +437,16 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.7
+
+O release compilado está em `release/Esconde-Esconde-1.4.7-paper-26.2-release.jar`.
+
+### Novidades da 1.4.7
+
+- **Compatibilidade com TAB e RealScoreboard:** novas chaves `compatibility.use-plugin-sidebar` e `compatibility.use-plugin-teams` permitem ceder a sidebar (para o RealScoreboard/TAB) e as equipes/nametags (para o TAB), evitando que dois plugins disputem o mesmo scoreboard. Veja o guia em [Compatibilidade com TAB e RealScoreboard](#compatibilidade-com-tab-e-realscoreboard).
+- **Scoreboard só quando o plugin é dono de algo:** com as duas chaves em `false`, o plugin deixa de criar o scoreboard e de chamar `setScoreboard`, mantendo apenas BossBar e ActionBar — zero conflito com outros plugins.
+- **Ceder não quebra a partida:** mesmo sem sidebar/equipes próprias, a lógica de captura, golpes, bossbar e actionbar continua idêntica.
 
 ## Release 1.4.6
 

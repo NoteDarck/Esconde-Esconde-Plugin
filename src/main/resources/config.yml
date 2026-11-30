@@ -15,6 +15,18 @@ arenas: {}
 settings:
   clear-inventory-on-join: true
   restore-players-after-game: true
+
+# Compatibilidade com plugins de scoreboard (TAB / RealScoreboard).
+# Apenas um plugin pode controlar a SIDEBAR e apenas um pode controlar as "scoreboard teams"
+# (nametags/prefixos) por vez. Desligue aqui o que o TAB/RealScoreboard já cuida para evitar conflito.
+compatibility:
+  # true  = o plugin mostra a própria sidebar (rodada, tempo, placar).
+  # false = o plugin não mexe na sidebar; use quando o RealScoreboard/TAB cuidar dela.
+  use-plugin-sidebar: true
+  # true  = o plugin cria as equipes próprias (prefixo [PEGADOR]/[ESCONDEDOR] e esconder o nick).
+  # false = o plugin não cria equipes; use quando o TAB (scoreboard-teams) cuidar dos nametags.
+  use-plugin-teams: true
+
 role-roulette:
   # O sorteio visual acontece somente no primeiro round da partida.
   enabled: true
