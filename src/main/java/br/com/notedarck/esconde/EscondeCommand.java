@@ -1,5 +1,6 @@
 package br.com.notedarck.esconde;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 
@@ -38,6 +39,7 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (sub.equals("arena") || sub.equals("mapa")) return arenaCommand(sender, args);
+        if (sub.equals("time") || sub.equals("times") || sub.equals("team") || sub.equals("equipes")) return teamCommand(sender, args);
         if (!sender.hasPermission("esconde.admin")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
         if (sub.equals("iniciar") || sub.equals("start")) {
             if (!sender.hasPermission("esconde.admin.start")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
@@ -146,6 +148,41 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    /** Gerencia os times: listar quem está em cada função e forçar a função de um jogador (admin). */
+    private boolean teamCommand(CommandSender sender, String[] args) {
+        if (args.length < 2 || args[1].equalsIgnoreCase("listar") || args[1].equalsIgnoreCase("lista")) {
+            ArenaGame game = args.length >= 3 ? plugin.games().game(args[2]) : null;
+            if (game == null && sender instanceof Player p) game = plugin.games().gameOf(p.getUniqueId());
+            if (game == null) { sender.sendMessage("§cInforme a arena: /esconde time listar <arena>"); return true; }
+            sender.sendMessage("§6Times da arena §f" + game.id() + "§6:");
+            sender.sendMessage("§cProcuradores §7(" + game.hunters() + "): §f" + joinNames(game.hunterNames()));
+            sender.sendMessage("§aEscondedores §7(" + game.hiders() + "): §f" + joinNames(game.hiderNames()));
+            return true;
+        }
+        if (!sender.hasPermission("esconde.admin")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
+        if (args[1].equalsIgnoreCase("definir") || args[1].equalsIgnoreCase("set")) {
+            if (args.length < 4) { sender.sendMessage("§cUso: /esconde time definir <jogador> <escondedor|procurador> [arena]"); return true; }
+            Player target = Bukkit.getPlayerExact(args[2]);
+            if (target == null) { sender.sendMessage("§cJogador não encontrado: " + args[2]); return true; }
+            ArenaGame.Role role = parseRole(args[3]);
+            if (role == null) { sender.sendMessage("§cFunção inválida: use escondedor ou procurador."); return true; }
+            ArenaGame game = args.length >= 5 ? plugin.games().game(args[4]) : plugin.games().gameOf(target.getUniqueId());
+            if (game == null || !game.contains(target.getUniqueId())) { sender.sendMessage("§cO jogador não está em nenhuma partida."); return true; }
+            if (!game.forceRole(target, role)) { sender.sendMessage("§cNão foi possível alterar a função agora (a partida ainda está aguardando)."); return true; }
+            sender.sendMessage("§aFunção de §f" + target.getName() + "§a alterada para §f" + (role == ArenaGame.Role.HUNTER ? "procurador" : "escondedor") + "§a.");
+            return true;
+        }
+        sender.sendMessage("§e/esconde time listar [arena] §7| §e/esconde time definir <jogador> <escondedor|procurador> [arena]");
+        return true;
+    }
+    private String joinNames(List<String> names) { return names.isEmpty() ? "§7nenhum" : String.join(", ", names); }
+    private ArenaGame.Role parseRole(String value) {
+        String v = value.toLowerCase(Locale.ROOT);
+        if (v.startsWith("proc") || v.equals("hunter") || v.equals("pegador")) return ArenaGame.Role.HUNTER;
+        if (v.startsWith("esc") || v.equals("hider")) return ArenaGame.Role.HIDER;
+        return null;
+    }
+
     /** Converte o nome amigável do ponto para a chave usada no config; null quando inválido. */
     private String pointKey(String input) {
         return switch (input) {
@@ -182,15 +219,23 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§f/esconde entrar [arena|sorteado] §7- entrar ou trocar de arena");
         sender.sendMessage("§f/esconde sair §7- sair da arena atual");
         sender.sendMessage("§f/esconde status [arena] §7- ver partidas");
+        sender.sendMessage("§f/esconde time listar [arena] §7- ver os times da arena");
         sender.sendMessage("§f/esconde versao §7- versão do plugin e link do GitHub");
         sender.sendMessage("§f/esconde ajuda §7- mostrar esta ajuda");
-        if (sender.hasPermission("esconde.admin")) { sender.sendMessage("§e/esconde iniciar <arena> §7| §e/esconde parar <arena>"); sender.sendMessage("§e/esconde arena listar|criar|remover|info|set <arena> <ponto>|clear <arena> [ponto|all]"); sender.sendMessage("§e/esconde reload"); }
+        if (sender.hasPermission("esconde.admin")) { sender.sendMessage("§e/esconde iniciar <arena> §7| §e/esconde parar <arena>"); sender.sendMessage("§e/esconde time definir <jogador> <escondedor|procurador> [arena]"); sender.sendMessage("§e/esconde arena listar|criar|remover|info|set <arena> <ponto>|clear <arena> [ponto|all]"); sender.sendMessage("§e/esconde reload"); }
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "versao", "ajuda", "arena", "iniciar", "parar", "reload");
+        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "time", "versao", "ajuda", "arena", "iniciar", "parar", "reload");
         if (args.length == 1) return subs.stream().filter(x -> x.startsWith(args[0].toLowerCase())).toList();
+        if (args[0].equalsIgnoreCase("time") || args[0].equalsIgnoreCase("team") || args[0].equalsIgnoreCase("times") || args[0].equalsIgnoreCase("equipes")) {
+            if (args.length == 2) return List.of("listar", "definir");
+            if (args.length == 3 && args[1].equalsIgnoreCase("definir")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+            if (args.length == 4 && args[1].equalsIgnoreCase("definir")) return List.of("escondedor", "procurador");
+            if (args.length == 3 && args[1].equalsIgnoreCase("listar")) return plugin.arenas().all().stream().map(ArenaDefinition::id).toList();
+            if (args.length == 5 && args[1].equalsIgnoreCase("definir")) return plugin.arenas().all().stream().map(ArenaDefinition::id).toList();
+        }
         if (args[0].equalsIgnoreCase("arena")) {
             if (args.length == 2) return List.of("listar", "criar", "remover", "info", "set", "clear");
             if (args.length == 3 && List.of("remover", "info", "set", "clear").contains(args[1].toLowerCase())) return plugin.arenas().all().stream().map(ArenaDefinition::id).toList();

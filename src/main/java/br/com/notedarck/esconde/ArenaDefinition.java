@@ -26,10 +26,8 @@ public final class ArenaDefinition {
     public int preparationSeconds() { return Math.max(1, config.getInt(p("preparation-seconds"), 30)); }
     public int roundSeconds() { return Math.max(10, config.getInt(p("round-seconds"), 600)); }
     public int betweenRoundsSeconds() { return Math.max(1, config.getInt(p("between-rounds-seconds"), 8)); }
-    public int hiderHits() { return Math.max(1, config.getInt(p("hider-hits"), 5)); }
     public boolean translocation() { return config.getBoolean(p("mechanics.translocation"), false); }
     public boolean fireworks() { return config.getBoolean(p("mechanics.fireworks"), false); }
-    public boolean catchByDamage() { return config.getBoolean(p("mechanics.catch-by-damage"), false); }
     public boolean hideNametags() { return config.getBoolean(p("mechanics.hide-nametags"), true); }
     public String nametagVisibility() {
         String value = config.getString(p("mechanics.nametag-visibility"));

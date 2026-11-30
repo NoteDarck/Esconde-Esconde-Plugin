@@ -105,17 +105,14 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
         if (!(e.getEntity() instanceof Player victim)) return;
         ArenaGame g = games.gameOf(victim.getUniqueId());
         if (g == null || g.state() == ArenaGame.State.WAITING) return;
-        // Só o procurador acerta o escondedor durante a caçada; o golpe alimenta a mecânica de
-        // golpes do plugin (vida visual) em vez do dano vanilla, que mataria em um único toque.
+        // PvP real durante a caçada, sempre entre times opostos (procurador x escondedor). O dano
+        // vanilla segue seu curso até a morte, e quem morre é tratado em death(). O escondedor pode
+        // revidar para usar o bastão de repulsão; o fogo amigo e o dano de ambiente/preparação são anulados.
         if (g.state() == ArenaGame.State.HUNTING
                 && e instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Player attacker
-                && g.role(attacker.getUniqueId()) == ArenaGame.Role.HUNTER
-                && g.role(victim.getUniqueId()) == ArenaGame.Role.HIDER) {
-            e.setCancelled(true);
-            g.onHunterHit(attacker, victim);
+                && g.opposingTeams(attacker.getUniqueId(), victim.getUniqueId())) {
             return;
         }
-        // Aliados/fogo amigo e dano de ambiente/preparação são sempre anulados.
         e.setCancelled(true);
     }
     @EventHandler public void regain(EntityRegainHealthEvent e) {
@@ -123,7 +120,16 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     }
     @EventHandler public void death(PlayerDeathEvent e) {
         ArenaGame g = games.gameOf(e.getEntity().getUniqueId());
-        if (g != null && g.role(e.getEntity().getUniqueId()) == ArenaGame.Role.HIDER) { e.setKeepInventory(true); e.getDrops().clear(); e.setDeathMessage(null); g.onDeath(e.getEntity()); }
+        if (g == null) return;
+        ArenaGame.Role role = g.role(e.getEntity().getUniqueId());
+        if (role == null) return;
+        // Ninguém perde itens nem vê mensagem de morte: o escondedor morto vira procurador e o
+        // procurador morto apenas reaparece no spawn de procurador.
+        e.setKeepInventory(true);
+        e.getDrops().clear();
+        e.setDeathMessage(null);
+        if (role == ArenaGame.Role.HIDER) g.onDeath(e.getEntity());
+        else g.onHunterDeath(e.getEntity());
     }
     @EventHandler public void respawn(PlayerRespawnEvent e) {
         ArenaGame g = games.gameOf(e.getPlayer().getUniqueId());

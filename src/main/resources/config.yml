@@ -61,5 +61,7 @@ messages:
   game-win-hiders: '&aPartida encerrada: os escondedores venceram mais rodadas.'
   game-win-hunters: '&cPartida encerrada: os procuradores venceram mais rodadas.'
   stopped: '&eA partida da arena &f%arena% &efoi encerrada.'
+  player-left: '&e%player% saiu da partida da arena &f%arena%&e.'
+  role-changed: '&e%player% agora é &f%role%&e.'
   created: '&aArena &f%arena% &acriada.'
   removed: '&aArena &f%arena% &aremovida.'

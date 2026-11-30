@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.8 volta o combate ao **PvP real**: durante a caçada o dano entre times opostos é liberado de verdade e o escondedor só é capturado quando a **vida chega a zero** (não existe mais a mecânica de "golpes"/`hider-hits`). Um procurador morto em combate reaparece no spawn de procurador mantendo a função. As **desconexões** deixam de derrubar a partida: com **dois ou mais jogadores** restantes o jogo continua e a condição de vitória é reavaliada (a partida só é encerrada quando sobra menos de dois). Também adiciona o comando de **times** `/esconde time listar|definir` para ver e alterar as equipes durante a partida.
+
 A versão 1.4.7 adiciona compatibilidade com **TAB** e **RealScoreboard**: as chaves `compatibility.use-plugin-sidebar` e `compatibility.use-plugin-teams` permitem ceder a sidebar (para o RealScoreboard) e as equipes/nametags (para o TAB), sem o plugin brigar pelo scoreboard do jogador. Veja o guia em [Compatibilidade com TAB e RealScoreboard](#compatibilidade-com-tab-e-realscoreboard).
 
 A versão 1.4.6 corrige uma rodada de bugs da auditoria: fogo amigo entre jogadores e o dano vanilla que derrubava o escondedor em um único toque (ignorando a mecânica de vida/golpes), o foguete duplicado ao usar o item de fogos, o item "Próximo mapa" do espectador quando todas as arenas estão em partida, o slot padrão dos itens (`slot: -1`) e a leitura da chave `click` dos itens. Também remove código e configuração mortos.
@@ -24,7 +26,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.7-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.8-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -76,7 +78,7 @@ Ajuste `countdown-seconds` para o valor que preferir e rode `/esconde reload` pa
 4. No primeiro round acontece o `ROLE_SELECTION`: a roleta visual sorteia os procuradores e mostra a função escolhida antes do teleporte.
 5. Os escondedores recebem 30 segundos de preparação e os procuradores ficam cegos e presos ao spawn.
 6. Em `HUNTING`, os procuradores são liberados e têm dez minutos para encontrar os escondedores.
-7. Cada escondedor suporta cinco golpes por padrão. Cada golpe reduz a vida real do jogador e mostra os corações restantes; somente o golpe final o transforma em procurador. A regeneração é bloqueada durante a partida para que a vida represente corretamente os golpes restantes. A captura por dano instantâneo pode ser reativada na configuração.
+7. Vale o **PvP real**: só há dano entre times opostos (procurador x escondedor) e o escondedor é **capturado quando a vida chega a zero**. Ao morrer, ele vira procurador; um procurador morto reaparece no spawn de procurador mantendo a função. A regeneração é bloqueada durante a partida para manter a vida consistente.
 8. A partida tem três rodadas por padrão. O placar de rodadas é mostrado na scoreboard.
 9. Nos rounds seguintes não há novo sorteio: o primeiro escondedor capturado no round anterior é o procurador do próximo round. Se ninguém for capturado, o procurador anterior é mantido.
 10. Os escondedores vencem uma rodada se pelo menos um sobreviver ao tempo; os procuradores vencem se capturarem todos.
@@ -182,6 +184,8 @@ Nesse modo restam apenas BossBar e ActionBar (rodada, tempo, contadores), que n�
 | `/esconde entrar [arena]` | Entra na fila da arena. Sem nome usa a primeira arena habilitada. | `esconde.join` | `/esconde entrar escola` |
 | `/esconde sair` | Sai da arena atual. | `esconde.join` | `/esconde sair` |
 | `/esconde status [arena]` | Lista partidas ou mostra o estado de uma arena. | `esconde.player` | `/esconde status escola` |
+| `/esconde time listar [arena]` | Mostra os times (procuradores e escondedores) da partida. | `esconde.player` | `/esconde time listar escola` |
+| `/esconde time definir <jogador> <escondedor\|procurador> [arena]` | Força a função de um jogador durante a partida. | `esconde.admin` | `/esconde time definir Steve escondedor` |
 | `/esconde versao` | Mostra a versão do plugin e o link do GitHub. | `esconde.player` | `/esconde versao` |
 | `/esconde ajuda` | Mostra a ajuda dentro do jogo. | `esconde.player` | `/esconde ajuda` |
 | `/esconde arena listar` | Lista todas as arenas e se estão prontas. | `esconde.admin.maps` | `/esconde arena listar` |
@@ -206,11 +210,9 @@ arenas:
     preparation-seconds: 30
     round-seconds: 600
     between-rounds-seconds: 8
-    hider-hits: 5
     mechanics:
       translocation: false
       fireworks: false
-      catch-by-damage: false
       disable-locator-bar: true
       # Visibilidade do nick nesta arena (mapas grandes x pequenos):
       #   always            -> nick sempre visível (mapas grandes)
@@ -219,7 +221,7 @@ arenas:
       nametag-visibility: never
 ```
 
-`hunters` define a quantidade de procuradores sorteados no primeiro round. `hider-hits` define quantos golpes o escondedor aguenta. `rounds` e `round-seconds` controlam a duração da partida. `enabled: false` impede novas entradas na arena. Com `catch-by-damage: false`, o padrão é a captura após os golpes configurados; as outras habilidades permanecem desligadas.
+`hunters` define a quantidade de procuradores sorteados no primeiro round. `rounds` e `round-seconds` controlam a duração da partida. `enabled: false` impede novas entradas na arena. A captura é sempre por **PvP real** (vida a zero) e as habilidades opcionais (`translocation`, `fireworks`) permanecem desligadas por padrão.
 
 ### Visibilidade do nick por arena
 
@@ -245,7 +247,26 @@ Ela é executada somente no primeiro round de cada partida. Para deixar a anima�
 
 ## PvP, seleção de arenas e itens após a partida
 
-Durante a fase de caça, o PvP real fica liberado entre os jogadores da arena. O escondedor só é capturado quando sua vida chega a zero; depois do respawn, ele é transformado em procurador e enviado ao `hunter-spawn`. Dano durante a preparação ou fora de um confronto válido continua bloqueado.
+Durante a fase de caça, o PvP real fica liberado entre os jogadores da arena. O escondedor só é capturado quando sua vida chega a zero; depois do respawn, ele é transformado em procurador e enviado ao `hunter-spawn`. Um procurador que morrer em combate reaparece no `hunter-spawn` mantendo a função. Dano durante a preparação, entre jogadores do **mesmo** time (fogo amigo) ou fora de um confronto válido continua bloqueado.
+
+### Quedas e desconexões
+
+Quando um jogador sai ou cai do servidor, ele é **removido** da partida (mesma lógica de `/esconde sair`) e o jogo segue o padrão de minigame: não há "cancelar partida" por queda. A condição de vitória é reavaliada na hora, então:
+
+- Se ainda houver **dois ou mais** jogadores, a partida **continua** normalmente.
+- Se a partida em caça ficar **sem escondedores**, os procuradores vencem a rodada; se ficar **sem procuradores**, os escondedores vencem.
+- A partida só é encerrada quando sobra **menos de dois** jogadores (ou ninguém), restaurando quem permaneceu.
+
+### Times pela linha de comando
+
+Além do sorteio e das cores automáticas, dá para ver e ajustar as equipes em jogo:
+
+```text
+/esconde time listar [arena]                                  # ver procuradores e escondedores
+/esconde time definir <jogador> <escondedor|procurador> [arena] # forçar a função (admin)
+```
+
+Ao forçar uma função, o jogador é reposicionado no spawn correspondente, recebe o equipamento do time e as equipes do TAB/sidebar são atualizadas. `listar` é público; `definir` exige `esconde.admin`.
 
 `/esconde entrar` agora escolhe automaticamente uma arena habilitada, pronta e que ainda tenha vaga. A preferência é pela arena que já tem mais jogadores; em caso de empate, uma delas é sorteada. Sem nome de arena o jogador **nunca** entra como espectador: se todas as arenas estiverem em partida, ele é orientado a informar o nome. Também é possível usar explicitamente:
 
@@ -437,6 +458,18 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.8
+
+O release compilado está em `release/Esconde-Esconde-1.4.8-paper-26.2-release.jar`.
+
+### Novidades da 1.4.8
+
+- **PvP real de volta:** durante a caçada o dano entre times opostos (procurador x escondedor) é liberado de verdade e o escondedor só é capturado quando a **vida chega a zero**. A mecânica de "golpes" (`hider-hits`) e `mechanics.catch-by-damage` foram removidas.
+- **Procurador abatido continua procurador:** se um procurador morrer em combate, ele reaparece no `hunter-spawn` mantendo a função, em vez de trocar de time.
+- **Fogo amigo e dano inválido seguem bloqueados:** dano durante a preparação ou entre jogadores do mesmo time continua cancelado.
+- **Quedas não derrubam mais a partida:** quem sai ou cai é removido e o jogo continua com **dois ou mais** jogadores, reavaliando a vitória na hora (sem escondedores → procuradores vencem; sem procuradores → escondedores vencem). A partida só encerra com menos de dois jogadores.
+- **Comando de times:** `/esconde time listar [arena]` mostra os times e `/esconde time definir <jogador> <escondedor|procurador> [arena]` força a função durante a partida (reposiciona e reequipa o jogador).
 
 ## Release 1.4.7
 
