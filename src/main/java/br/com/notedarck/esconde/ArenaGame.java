@@ -59,6 +59,8 @@ public final class ArenaGame {
     public boolean arenaInside(Location location) { return arena.inside(location); }
     public int hiders() { return (int) roles.values().stream().filter(r -> r == Role.HIDER).count(); }
     public int hunters() { return (int) roles.values().stream().filter(r -> r == Role.HUNTER).count(); }
+    /** Modo de visibilidade do nick configurado na arena (usado pelos placeholders do TAB). */
+    public String nametagVisibility() { return arena.nametagVisibility(); }
     public boolean canJoin() { return arena.ready() && arena.enabled() && (state == State.WAITING || state == State.STARTING) && players.size() < arena.maxPlayers(); }
     public boolean canJoinSpectator() { return arena.ready() && arena.enabled() && state != State.WAITING
             && plugin.getConfig().getBoolean("spectator-settings.enabled", true) && arena.allowSpectatorJoin()
@@ -305,7 +307,24 @@ public final class ArenaGame {
         });
     }
     private void returnToHunter(Player p) { if (arena.hunterSpawn() != null) p.teleport(arena.hunterSpawn()); }
-    private void endRound(boolean huntersWon) { if (state == State.ROUND_ENDING || state == State.GAME_ENDING || state == State.WAITING) return; if (huntersWon) hunterWins++; else hiderWins++; state = round >= arena.rounds() ? State.GAME_ENDING : State.ROUND_ENDING; remaining = round >= arena.rounds() ? 8 : arena.betweenRoundsSeconds(); plugin.broadcast(plugin.message(huntersWon ? "hunters-win" : "hiders-win", Map.of("round", String.valueOf(round)))); for (Player p: online()) p.sendTitle(huntersWon ? "§cPROCURADORES VENCERAM" : "§aESCONDEDORES VENCERAM", "§fPlacar " + hunterWins + " x " + hiderWins, 5, 45, 8); if (state == State.ROUND_ENDING) plugin.broadcast(plugin.message("next-round", Map.of("time", String.valueOf(remaining)))); else { boolean hidersWon = hiderWins >= hunterWins; plugin.broadcast(plugin.message(hidersWon ? "game-win-hiders" : "game-win-hunters", Map.of())); } }
+    private void endRound(boolean huntersWon) { if (state == State.ROUND_ENDING || state == State.GAME_ENDING || state == State.WAITING) return; if (huntersWon) hunterWins++; else hiderWins++; awardRoundPoints(huntersWon); state = round >= arena.rounds() ? State.GAME_ENDING : State.ROUND_ENDING; remaining = round >= arena.rounds() ? 8 : arena.betweenRoundsSeconds(); plugin.broadcast(plugin.message(huntersWon ? "hunters-win" : "hiders-win", Map.of("round", String.valueOf(round)))); for (Player p: online()) p.sendTitle(huntersWon ? "§cPROCURADORES VENCERAM" : "§aESCONDEDORES VENCERAM", "§fPlacar " + hunterWins + " x " + hiderWins, 5, 45, 8); if (state == State.ROUND_ENDING) plugin.broadcast(plugin.message("next-round", Map.of("time", String.valueOf(remaining)))); else { boolean hidersWon = hiderWins >= hunterWins; plugin.broadcast(plugin.message(hidersWon ? "game-win-hiders" : "game-win-hunters", Map.of())); } }
+    /** Concede pontos (e conta a vitória) aos jogadores do time que venceu a rodada; na última rodada aplica o bônus de partida. */
+    private void awardRoundPoints(boolean huntersWon) {
+        PointsStore store = plugin.points();
+        if (store == null || !store.enabled()) return;
+        Role winner = huntersWon ? Role.HUNTER : Role.HIDER;
+        int perRound = store.perRoundWin();
+        boolean finalRound = round >= arena.rounds();
+        boolean hidersWonGame = hiderWins >= hunterWins;
+        int gameBonus = finalRound ? store.perGameWin() : 0;
+        boolean gameWinner = finalRound && ((hidersWonGame && winner == Role.HIDER) || (!hidersWonGame && winner == Role.HUNTER));
+        for (UUID id : new ArrayList<>(players)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || role(id) != winner) continue;
+            store.addWin(p, perRound);
+            if (gameWinner && gameBonus > 0) store.addPoints(p, gameBonus);
+        }
+    }
     private void prepare(Player p, Role role) {
         p.getInventory().clear(); p.setGameMode(GameMode.ADVENTURE); p.setHealth(p.getMaxHealth()); p.setFoodLevel(20); p.setFireTicks(0);
         for (PotionEffect e : p.getActivePotionEffects()) p.removePotionEffect(e.getType()); p.setGlowing(false);

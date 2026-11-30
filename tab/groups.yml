@@ -1,0 +1,33 @@
+# ============================================================================
+#  TAB (NEZNAMY) — groups.yml
+#
+#  Aqui ficam os prefixos exibidos no nametag (tagprefix) e no tablist (tabprefix).
+#  O Esconde-Esconde expõe %esconde_tagprefix%, que fica VAZIO fora da partida e
+#  vira "[PEGADOR] " (vermelho) ou "[ESCONDEDOR] " (verde) durante o jogo.
+#
+#  OPÇÃO 1 — servidor só com o grupo default (mais simples):
+#  use o bloco "_DEFAULT_" abaixo.
+#
+#  OPÇÃO 2 (RECOMENDADA se você usa prefixos por cargo) — só no mundo da arena:
+#  descomente o bloco "per-world" e troque <mundo_da_arena> pelo mundo onde ficam
+#  as arenas. Assim os prefixos de cargo continuam valendo no resto do servidor.
+# ============================================================================
+
+_DEFAULT_:
+  tabprefix: "%esconde_tagprefix%"
+  tagprefix: "%esconde_tagprefix%"
+
+# Use se quiser manter os prefixos de cargo fora da arena:
+# per-world:
+#   <mundo_da_arena>:
+#     _DEFAULT_:
+#       tabprefix: "%esconde_tagprefix%"
+#       tagprefix: "%esconde_tagprefix%"
+
+# Se você já tem prefixos por cargo (owner/admin/...), mantenha-os normalmente e,
+# se quiser o prefixo do minigame junto, acrescente %esconde_tagprefix% no início
+# do tabprefix/tagprefix de cada grupo, por exemplo:
+#
+# admin:
+#   tabprefix: "%esconde_tagprefix%&4[ADMIN] &f"
+#   tagprefix: "%esconde_tagprefix%&4[ADMIN] &f"

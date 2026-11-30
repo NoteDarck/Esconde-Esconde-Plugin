@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.9 adiciona **pontuação por jogador**: quem vence a rodada ganha pontos, salvos em `points.yml` por UUID e disponíveis para **holograms (FancyHolograms)** e para o **TAB** via placeholders (`%esconde_points%`, `%esconde_points_<jogador>%`, `%esconde_wins%`, `%esconde_top_1_name%`/`%esconde_top_1_points%`). Também expõe `%esconde_tagprefix%` e `%esconde_hide_nametag%` para o TAB cuidar dos prefixos `[PEGADOR]`/`[ESCONDEDOR]` e de esconder o nick, sem o plugin brigar pelo scoreboard.
+
 A versão 1.4.8 volta o combate ao **PvP real**: durante a caçada o dano entre times opostos é liberado de verdade e o escondedor só é capturado quando a **vida chega a zero** (não existe mais a mecânica de "golpes"/`hider-hits`). Um procurador morto em combate reaparece no spawn de procurador mantendo a função. As **desconexões** deixam de derrubar a partida: com **dois ou mais jogadores** restantes o jogo continua e a condição de vitória é reavaliada (a partida só é encerrada quando sobra menos de dois). Também adiciona o comando de **times** `/esconde time listar|definir` para ver e alterar as equipes durante a partida.
 
 A versão 1.4.7 adiciona compatibilidade com **TAB** e **RealScoreboard**: as chaves `compatibility.use-plugin-sidebar` e `compatibility.use-plugin-teams` permitem ceder a sidebar (para o RealScoreboard) e as equipes/nametags (para o TAB), sem o plugin brigar pelo scoreboard do jogador. Veja o guia em [Compatibilidade com TAB e RealScoreboard](#compatibilidade-com-tab-e-realscoreboard).
@@ -26,7 +28,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.8-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.9-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -145,16 +147,32 @@ scoreboard-teams:
   enabled: true
 ```
 
-Para reproduzir o efeito do plugin (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde, e esconder o nick quando a arena pedir), configure no TAB:
+Para reproduzir o efeito do plugin (`[PEGADOR]` em vermelho e `[ESCONDEDOR]` em verde, e esconder o nick quando a arena pedir), o plugin expõe dois placeholders que o TAB consome direto:
 
 ```yaml
 scoreboard-teams:
   enabled: true
-  enable-collision: false
-  invisible-nametags: false
+  enable-collision: true
+  # o nick do escondedor some quando a arena pede (nametag-visibility: never / hideforotherteams)
+  invisible-nametags: "%esconde_hide_nametag%=true"
 ```
 
-O TAB cria times a partir de *sorting/tags*; para alinhar com as equipes do minigame, defina o prefixo por grupo de permissão (por exemplo, grupos `pegador`/`escondedor`) e mantenha o mesmo padrão de nomes. Se você preferir que **o plugin** controle os prefixos e o TAB apenas o tablist/sidebar, então mantenha `use-plugin-teams: true` e desligue `scoreboard-teams` no TAB.
+E no `groups.yml` do TAB, aplique o prefixo do minigame (fica vazio fora da partida):
+
+```yaml
+_DEFAULT_:
+  tabprefix: "%esconde_tagprefix%"
+  tagprefix: "%esconde_tagprefix%"
+```
+
+- `%esconde_tagprefix%` → `[PEGADOR] ` (vermelho) / `[ESCONDEDOR] ` (verde) / vazio fora da partida.
+- `%esconde_hide_nametag%` → `true` quando o nick do escondedor deve sumir nesta arena.
+
+Os arquivos prontos estão em [`tab/config.yml`](tab/config.yml) e [`tab/groups.yml`](tab/groups.yml). Copie o conteúdo para os arquivos do TAB.
+
+> O TAB não distingue o nick *por time*, então com `invisible-nametags` o escondedor some para **todos** (e não só para o procurador), como pede o modo `hideforotherteams` do plugin.
+
+Se você preferir que **o plugin** controle os prefixos e o TAB apenas o tablist/sidebar, então mantenha `use-plugin-teams: true` e desligue `scoreboard-teams` no TAB.
 
 ### Cenário 3 — TAB cuidando de tudo
 
@@ -176,6 +194,51 @@ Nesse modo restam apenas BossBar e ActionBar (rodada, tempo, contadores), que n�
 | `compatibility.use-plugin-teams` | O plugin cria as equipes (prefixo/cor e esconder nick). | As equipes ficam com o TAB (`scoreboard-teams`). |
 
 > Regra de ouro: **uma parte, um dono.** Se as duas chaves ficarem `false`, o plugin não mexe no scoreboard do jogador e não haverá conflito com nenhum outro plugin.
+
+## Pontuação por jogador (holograms e ranking)
+
+Cada rodada vencida dá pontos ao time vencedor; os valores ficam salvos em `plugins/Esconde-Esconde/points.yml`, por **UUID** (funciona com o jogador offline). A contagem é configurada no `config.yml`:
+
+```yaml
+points:
+  enabled: true
+  # Pontos dados a cada jogador do time que venceu a rodada.
+  per-round-win: 3
+  # Bônus extra para o time que venceu a partida inteira (0 desativa).
+  per-game-win: 0
+```
+
+### Placeholders (PlaceholderAPI)
+
+| Placeholder | Devolve |
+|---|---|
+| `%esconde_points%` | Pontos do próprio jogador. |
+| `%esconde_points_<jogador>%` | Pontos de um jogador específico (por nome). |
+| `%esconde_wins%` | Vitórias de rodada do próprio jogador. |
+| `%esconde_wins_<jogador>%` | Vitórias de rodada de um jogador específico. |
+| `%esconde_top_<n>_name%` | Nome do jogador na posição `n` do ranking por pontos. |
+| `%esconde_top_<n>_points%` | Pontos do jogador na posição `n` do ranking. |
+
+### FancyHolograms
+
+No **FancyHolograms**, crie um holograma de texto e use os placeholders normalmente (ligue a atualização de placeholders do holograma):
+
+```text
+&d&lRANKING
+&7&m                   
+&#9d4edd1º &f%esconde_top_1_name% &7- &d%esconde_top_1_points% pts
+&#9d4edd2º &f%esconde_top_2_name% &7- &d%esconde_top_2_points% pts
+&#9d4edd3º &f%esconde_top_3_name% &7- &d%esconde_top_3_points% pts
+```
+
+Ou, para mostrar a pontuação de um jogador específico (útil em hologramas de perfil):
+
+```text
+&7Pontos de &fFulano&7: &d%esconde_points_Fulano%
+&7Vitórias: &d%esconde_wins_Fulano%
+```
+
+O FancyHolograms atualiza os placeholders conforme o intervalo de refresh do PlaceholderAPI. Se o valor não mudar na hora, force a atualização do holograma (`/fancyholograms reload`) após alterar pontos.
 
 ## Comandos
 
@@ -458,6 +521,17 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.9
+
+O release compilado está em `release/Esconde-Esconde-1.4.9-paper-26.2-release.jar`.
+
+### Novidades da 1.4.9
+
+- **Pontuação por jogador:** quem vence a rodada ganha pontos (e uma vitória), persistidos por UUID em `points.yml`. Configurável em `points.per-round-win` e `points.per-game-win`.
+- **Placeholders para holograms (FancyHolograms):** `%esconde_points%`, `%esconde_points_<jogador>%`, `%esconde_wins%`, `%esconde_wins_<jogador>%` e o ranking `%esconde_top_<n>_name%`/`%esconde_top_<n>_points%`. Veja [Pontuação por jogador](#pontuação-por-jogador-holograms-e-ranking).
+- **Integração com o TAB:** o plugin passa a expor `%esconde_tagprefix%` (`[PEGADOR]`/`[ESCONDEDOR]`) e `%esconde_hide_nametag%`, para o TAB cuidar dos prefixos e de esconder o nick sem brigar pelo scoreboard. Modelos em [`tab/config.yml`](tab/config.yml) e [`tab/groups.yml`](tab/groups.yml).
+- **Migração automática:** o `config.yml` ganha a seção `points` ao atualizar (config-version 6).
 
 ## Release 1.4.8
 

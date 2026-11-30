@@ -16,6 +16,19 @@ settings:
   clear-inventory-on-join: true
   restore-players-after-game: true
 
+# Pontuação por jogador. Os valores ficam salvos em points.yml (por UUID) e podem ser
+# lidos por placeholders em holograms (FancyHolograms) e no TAB:
+#   %esconde_points%              -> pontos do próprio jogador
+#   %esconde_points_<jogador>%    -> pontos de um jogador específico
+#   %esconde_wins% / %esconde_wins_<jogador>%  -> vitórias de rodada
+#   %esconde_top_1_name% / %esconde_top_1_points%  -> ranking por pontos
+points:
+  enabled: true
+  # Pontos dados a cada jogador do time que venceu a rodada.
+  per-round-win: 3
+  # Bônus extra para o time que venceu a partida inteira (0 desativa).
+  per-game-win: 0
+
 # Compatibilidade com plugins de scoreboard (TAB / RealScoreboard).
 # Apenas um plugin pode controlar a SIDEBAR e apenas um pode controlar as "scoreboard teams"
 # (nametags/prefixos) por vez. Desligue aqui o que o TAB/RealScoreboard já cuida para evitar conflito.

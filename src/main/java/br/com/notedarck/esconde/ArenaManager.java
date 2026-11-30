@@ -62,6 +62,14 @@ public final class ArenaManager {
             config.set("settings.config-version", 5);
             plugin.saveConfig();
         }
+        if (version < 6) {
+            // 1.4.9: pontuação por jogador (points.yml), exposta por placeholders.
+            if (!config.contains("points.enabled")) config.set("points.enabled", true);
+            if (!config.contains("points.per-round-win")) config.set("points.per-round-win", 3);
+            if (!config.contains("points.per-game-win")) config.set("points.per-game-win", 0);
+            config.set("settings.config-version", 6);
+            plugin.saveConfig();
+        }
     }
     private boolean isEmptyArena(String id) {
         FileConfiguration config = config();

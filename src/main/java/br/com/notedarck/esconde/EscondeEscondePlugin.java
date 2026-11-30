@@ -25,6 +25,7 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     private ArenaManager arenas;
     private GameManager games;
     private ItemManager items;
+    private PointsStore points;
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -32,6 +33,7 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
         disableLocatorBars();
         arenas = new ArenaManager(this);
         games = new GameManager(this);
+        points = new PointsStore(this);
         EscondeCommand c = new EscondeCommand(this);
         if (getCommand("esconde") == null) throw new IllegalStateException("Comando esconde não declarado no plugin.yml");
         getCommand("esconde").setExecutor(c);
@@ -46,12 +48,14 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
 
     @Override public void onDisable() {
         if (games != null) games.shutdown();
+        if (points != null) points.save();
     }
 
     private void disableLocatorBars() { for (World world : getServer().getWorlds()) world.setGameRule(GameRule.LOCATOR_BAR, false); }
     public ArenaManager arenas() { return arenas; }
     public GameManager games() { return games; }
     public ItemManager items() { return items; }
+    public PointsStore points() { return points; }
 
     public void reloadAll() {
         reloadConfig();
