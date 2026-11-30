@@ -155,6 +155,11 @@ scoreboard-teams:
   enable-collision: true
   # o nick do escondedor some quando a arena pede (nametag-visibility: never / hideforotherteams)
   invisible-nametags: "%esconde_hide_nametag%=true"
+  # para VER OS TIMES: agrupa escondedores juntos e procuradores juntos no tablist
+  sorting-types:
+    - "PLACEHOLDER_A_TO_Z:%esconde_role%"
+    - "GROUPS:owner,admin,mod,helper,builder,vip,default"
+    - "PLACEHOLDER_A_TO_Z:%player%"
 ```
 
 E no `groups.yml` do TAB, aplique o prefixo do minigame (fica vazio fora da partida):

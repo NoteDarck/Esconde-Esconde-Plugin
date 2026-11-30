@@ -11,8 +11,14 @@
 #
 #  O plugin passa a expor os placeholders abaixo, que o TAB consome:
 #    %esconde_tagprefix%     -> "[PEGADOR] " (vermelho) / "[ESCONDEDOR] " (verde) / vazio fora da partida
+#    %esconde_role%          -> "escondedor" / "procurador" (vazio fora da partida)
 #    %esconde_hide_nametag%  -> "true" quando o nick do escondedor deve sumir nesta arena
 #  (o prefixo é aplicado no groups.yml — veja o tab/groups.yml)
+#
+#  PARA VER OS TIMES no TAB:
+#    1) instale o PlaceholderAPI;
+#    2) cole o groups.yml (tabprefix/tagprefix) — é ele que mostra o prefixo;
+#    3) o scoreboard-teams abaixo agrupa escondedores juntos e procuradores juntos.
 # ============================================================================
 
 header-footer:
@@ -43,7 +49,10 @@ scoreboard-teams:
   # O nick do escondedor some quando a arena pede (nametag-visibility: never / hideforotherteams).
   # O TAB não consegue esconder o nick só de um time específico; aqui o padrão é esconder de todos.
   invisible-nametags: "%esconde_hide_nametag%=true"
+  # Ordena PRIMEIRO por time do minigame: todos os escondedores juntos e depois todos os
+  # procuradores. Fora da partida o papel é vazio e vale a ordem por cargo/nome.
   sorting-types:
+    - "PLACEHOLDER_A_TO_Z:%esconde_role%"
     - "GROUPS:owner,admin,mod,helper,builder,vip,default"
     - "PLACEHOLDER_A_TO_Z:%player%"
   case-sensitive-sorting: true

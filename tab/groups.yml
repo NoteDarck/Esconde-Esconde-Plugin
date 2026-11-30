@@ -1,7 +1,10 @@
 # ============================================================================
 #  TAB (NEZNAMY) — groups.yml
 #
-#  Aqui ficam os prefixos exibidos no nametag (tagprefix) e no tablist (tabprefix).
+#  É ESTE arquivo que faz os times APARECEREM no TAB. Sem ele não há prefixo.
+#  - tabprefix -> aparece ANTES do nome no tablist (a lista de jogadores).
+#  - tagprefix -> aparece ANTES do nome acima da cabeça (nametag).
+#
 #  O Esconde-Esconde expõe %esconde_tagprefix%, que fica VAZIO fora da partida e
 #  vira "[PEGADOR] " (vermelho) ou "[ESCONDEDOR] " (verde) durante o jogo.
 #
