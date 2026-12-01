@@ -23,6 +23,7 @@ public final class ArenaGame {
     private final Set<UUID> players = new LinkedHashSet<>();
     private final Set<UUID> spectators = new LinkedHashSet<>();
     private final Map<UUID, Role> roles = new HashMap<>();
+    private final Map<UUID, Role> roundRoles = new HashMap<>();
     private final Map<UUID, SavedPlayer> saved = new HashMap<>();
     private final Map<UUID, SavedPlayer> savedSpectators = new HashMap<>();
     private final Map<UUID, Integer> translocations = new HashMap<>();
@@ -177,6 +178,7 @@ public final class ArenaGame {
         if (state == State.WAITING || state == State.STARTING) return false;
         if (roles.get(id) == role) return true;
         roles.put(id, role);
+        if (state != State.WAITING && state != State.STARTING) roundRoles.put(id, role);
         if (role == Role.HIDER) fireworkTimers.put(id, arena.fireworkIntervalSeconds());
         else fireworkTimers.remove(id);
         prepare(p, role);
@@ -257,7 +259,7 @@ public final class ArenaGame {
         Bukkit.getScheduler().runTaskLater(plugin, () -> finishRoleSelection(ids), revealTicks);
     }
 
-    private void finishRoleSelection(List<UUID> ids) { for (UUID id : ids) { Player p = Bukkit.getPlayer(id); if (p == null || !players.contains(id)) continue; if (p.getOpenInventory().getTitle().equals("§8Roleta de funções")) p.closeInventory(); Role role = roles.get(id); if (role == null) continue; prepare(p, role); p.teleport(role == Role.HUNTER ? arena.hunterSpawn() : arena.hiderSpawn()); p.sendTitle(role == Role.HUNTER ? "§cPEGADOR" : "§aESCONDEDOR", role == Role.HUNTER ? "§fAguarde a liberação" : "§fVocê tem tempo para se esconder", 5, 35, 8); } state = State.HIDING; remaining = arena.preparationSeconds(); plugin.broadcast("§eArena §f"+arena.id()+" §e| Rodada §f"+round+"§e/§f"+arena.rounds()+" §einiciada."); }
+    private void finishRoleSelection(List<UUID> ids) { roundRoles.clear(); for (UUID id : ids) { Player p = Bukkit.getPlayer(id); if (p == null || !players.contains(id)) continue; if (p.getOpenInventory().getTitle().equals("§8Roleta de funções")) p.closeInventory(); Role role = roles.get(id); if (role == null) continue; roundRoles.put(id, role); prepare(p, role); p.teleport(role == Role.HUNTER ? arena.hunterSpawn() : arena.hiderSpawn()); p.sendTitle(role == Role.HUNTER ? "§cPEGADOR" : "§aESCONDEDOR", role == Role.HUNTER ? "§fAguarde a liberação" : "§fVocê tem tempo para se esconder", 5, 35, 8); } state = State.HIDING; remaining = arena.preparationSeconds(); plugin.broadcast("§eArena §f"+arena.id()+" §e| Rodada §f"+round+"§e/§f"+arena.rounds()+" §einiciada."); }
     private void releaseHunters() { state = State.HUNTING; remaining = arena.roundSeconds(); for (Player p: online()) { p.removePotionEffect(PotionEffectType.BLINDNESS); if (role(p.getUniqueId()) == Role.HUNTER) p.sendTitle("§cPROCURADORES LIBERADOS", "§fEncontrem os escondedores!", 5, 35, 8); else p.sendTitle("§aCORRA!", "§fOs procuradores foram liberados", 5, 25, 5); } plugin.broadcast(plugin.message("released", Map.of())); }
     private void importantTimeTitle() { if (remaining == 30 || remaining == 10) for (Player p: online()) p.sendTitle("§e"+remaining+" segundos", "§fContinue escondido", 0, 25, 5); }
     private void tickFireworks() {
@@ -298,24 +300,32 @@ public final class ArenaGame {
         UUID id = player.getUniqueId();
         // Procurador morto em combate: reaparece no spawn de procurador sem mudar de função.
         if (pendingHunterRespawns.remove(id)) {
-            if (arena.hunterSpawn() != null) event.setRespawnLocation(arena.hunterSpawn());
+            if (arena.hunterSpawn() != null) event.setRespawnLocation(arena.hunterSpawn().clone());
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!players.contains(id)) return;
-                prepare(player, Role.HUNTER); returnToHunter(player);
+                prepare(player, Role.HUNTER); returnToHunter(player); applyHunterRespawnRegeneration(player);
             });
             return;
         }
         if (!pendingRespawns.remove(id)) return;
-        if (arena.hunterSpawn() != null) event.setRespawnLocation(arena.hunterSpawn());
+        if (arena.hunterSpawn() != null) event.setRespawnLocation(arena.hunterSpawn().clone());
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!players.contains(id)) return;
-            prepare(player, Role.HUNTER); returnToHunter(player); firework(player, Color.RED);
+            prepare(player, Role.HUNTER); returnToHunter(player); applyHunterRespawnRegeneration(player); firework(player, Color.RED);
             plugin.broadcast(plugin.message("caught", Map.of("player", player.getName())));
             if (hiders() == 0) endRound(true);
         });
     }
-    private void returnToHunter(Player p) { if (arena.hunterSpawn() != null) p.teleport(arena.hunterSpawn()); }
-    private void endRound(boolean huntersWon) { if (state == State.ROUND_ENDING || state == State.GAME_ENDING || state == State.WAITING) return; if (huntersWon) hunterWins++; else hiderWins++; awardRoundPoints(huntersWon); state = round >= arena.rounds() ? State.GAME_ENDING : State.ROUND_ENDING; remaining = round >= arena.rounds() ? 8 : arena.betweenRoundsSeconds(); plugin.broadcast(plugin.message(huntersWon ? "hunters-win" : "hiders-win", Map.of("round", String.valueOf(round)))); for (Player p: online()) p.sendTitle(huntersWon ? "§cPROCURADORES VENCERAM" : "§aESCONDEDORES VENCERAM", "§fPlacar " + hunterWins + " x " + hiderWins, 5, 45, 8); if (state == State.ROUND_ENDING) plugin.broadcast(plugin.message("next-round", Map.of("time", String.valueOf(remaining)))); else { boolean hidersWon = hiderWins >= hunterWins; plugin.broadcast(plugin.message(hidersWon ? "game-win-hiders" : "game-win-hunters", Map.of())); } }
+    private void returnToHunter(Player p) { if (arena.hunterSpawn() != null) { p.setFallDistance(0); p.teleport(arena.hunterSpawn().clone()); } }
+    private void endRound(boolean huntersWon) { if (state == State.ROUND_ENDING || state == State.GAME_ENDING || state == State.WAITING) return; if (huntersWon) hunterWins++; else hiderWins++; awardRoleResults(huntersWon); awardRoundPoints(huntersWon); state = round >= arena.rounds() ? State.GAME_ENDING : State.ROUND_ENDING; remaining = round >= arena.rounds() ? 8 : arena.betweenRoundsSeconds(); plugin.broadcast(plugin.message(huntersWon ? "hunters-win" : "hiders-win", Map.of("round", String.valueOf(round)))); for (Player p: online()) p.sendTitle(huntersWon ? "§cPROCURADORES VENCERAM" : "§aESCONDEDORES VENCERAM", "§fPlacar " + hunterWins + " x " + hiderWins, 5, 45, 8); if (state == State.ROUND_ENDING) plugin.broadcast(plugin.message("next-round", Map.of("time", String.valueOf(remaining)))); else { boolean hidersWon = hiderWins >= hunterWins; plugin.broadcast(plugin.message(hidersWon ? "game-win-hiders" : "game-win-hunters", Map.of())); } }
+    private void awardRoleResults(boolean huntersWon) {
+        PointsStore store = plugin.points();
+        if (store == null) return;
+        for (Map.Entry<UUID, Role> entry : new HashMap<>(roundRoles).entrySet()) {
+            Player p = Bukkit.getPlayer(entry.getKey());
+            if (p != null) store.addRoleResult(p, entry.getValue(), huntersWon == (entry.getValue() == Role.HUNTER));
+        }
+    }
     /** Concede pontos (e conta a vitória) aos jogadores do time que venceu a rodada; na última rodada aplica o bônus de partida. */
     private void awardRoundPoints(boolean huntersWon) {
         PointsStore store = plugin.points();
@@ -347,6 +357,12 @@ public final class ArenaGame {
             if (arena.fireworks()) plugin.items().give(p, "hider-firework");
         }
         plugin.items().give(p, "stats-book");
+    }
+    private void applyHunterRespawnRegeneration(Player p) {
+        if (!plugin.getConfig().getBoolean("combat.hunter-respawn.regeneration.enabled", true)) return;
+        int duration = Math.max(1, plugin.getConfig().getInt("combat.hunter-respawn.regeneration.duration-seconds", 4));
+        int amplifier = Math.max(0, plugin.getConfig().getInt("combat.hunter-respawn.regeneration.amplifier", 1));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, duration * 20, amplifier, false, false));
     }
     private void setArmor(Player p, String team) {
         p.getInventory().setHelmet(plugin.items().create(team + "-helmet"));
@@ -463,7 +479,7 @@ public final class ArenaGame {
         if (spectators.remove(id)) { savedSpectators.remove(id); return; }
         if (!players.remove(id)) return;
         plugin.broadcast(plugin.message("player-left", Map.of("player", p.getName(), "arena", arena.id())));
-        roles.remove(id); translocations.remove(id); fireworkTimers.remove(id); pendingRespawns.remove(id); pendingHunterRespawns.remove(id); saved.remove(id);
+        roles.remove(id); roundRoles.remove(id); translocations.remove(id); fireworkTimers.remove(id); pendingRespawns.remove(id); pendingHunterRespawns.remove(id); saved.remove(id);
         handleDeparture();
     }
     private void restore(Player p){if(p==null)return;SavedPlayer s=saved.remove(p.getUniqueId());p.setGlowing(false);p.removePotionEffect(PotionEffectType.BLINDNESS);if(s!=null&&plugin.getConfig().getBoolean("settings.restore-players-after-game",true))s.restore(p);else{p.getInventory().clear();p.setGameMode(GameMode.SURVIVAL);ScoreboardManager sm=Bukkit.getScoreboardManager();if(sm!=null)p.setScoreboard(sm.getMainScoreboard());}returnToExit(p); plugin.items().give(p, "maps"); plugin.items().give(p, "exit");}
@@ -479,7 +495,7 @@ public final class ArenaGame {
             if(sm!=null)p.setScoreboard(sm.getMainScoreboard());
         }
         returnToExit(p);}
-    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();translocations.clear();fireworkTimers.clear();pendingRespawns.clear();pendingHunterRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
+    private void cleanup(){if(task!=null){task.cancel();task=null;}if(roleRouletteTask!=null){roleRouletteTask.cancel();roleRouletteTask=null;}for(UUID id:new ArrayList<>(players))plugin.games().clearMembership(id);for(UUID id:new ArrayList<>(spectators))plugin.games().clearMembership(id);for(Player p:online()){bossBar.removePlayer(p);restore(p);}for(Player p:onlineSpectators())restoreSpectator(p);players.clear();spectators.clear();savedSpectators.clear();roles.clear();roundRoles.clear();translocations.clear();fireworkTimers.clear();pendingRespawns.clear();pendingHunterRespawns.clear();nextRoundHunter=null;state=State.WAITING;round=0;hiderWins=0;hunterWins=0;remaining=0;bossBar.removeAll();if(gameBoard!=null){for(Team team:new Team[]{huntersTeam,hidersTeam})if(team!=null)for(String entry:new ArrayList<>(team.getEntries()))team.removeEntry(entry);gameBoard=null;huntersTeam=null;hidersTeam=null;sidebarLines.clear();}}
     public void shutdown(){cleanup();bossBar.removeAll();}
     private static final class SavedPlayer{final Location location;final ItemStack[] contents,armor;final GameMode mode;final Scoreboard scoreboard;final int food,level;final float exp;SavedPlayer(Player p){location=p.getLocation();contents=p.getInventory().getContents().clone();armor=p.getInventory().getArmorContents().clone();mode=p.getGameMode();scoreboard=p.getScoreboard();food=p.getFoodLevel();level=p.getLevel();exp=p.getExp();}void restore(Player p){p.getInventory().setContents(contents);p.getInventory().setArmorContents(armor);p.setGameMode(mode);p.setScoreboard(scoreboard == null ? Bukkit.getScoreboardManager().getMainScoreboard() : scoreboard);p.setFoodLevel(food);p.setLevel(level);p.setExp(exp);p.teleport(location);p.setFireTicks(0);}}
 }

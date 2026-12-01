@@ -168,7 +168,13 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
                         "§aVitórias dos escondedores: §0" + game.hiderWins() + "\n\n" +
                         "§6Suas estatísticas\n" +
                         "§8Pontos: §0" + points.points(player.getUniqueId()) + "\n" +
-                        "§8Vitórias: §0" + points.wins(player.getUniqueId())
+                        "§8Vitórias de rodada: §0" + points.wins(player.getUniqueId()) + "\n\n" +
+                        "§cComo procurador\n" +
+                        "§8Vitórias: §0" + points.hunterWins(player.getUniqueId()) + "\n" +
+                        "§8Derrotas: §0" + points.hunterLosses(player.getUniqueId()) + "\n\n" +
+                        "§aComo escondedor\n" +
+                        "§8Vitórias: §0" + points.hiderWins(player.getUniqueId()) + "\n" +
+                        "§8Derrotas: §0" + points.hiderLosses(player.getUniqueId())
         );
         book.setItemMeta(meta);
         player.openBook(book);
@@ -195,7 +201,14 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
         e.setCancelled(true);
     }
     @EventHandler public void regain(EntityRegainHealthEvent e) {
-        if (e.getEntity() instanceof Player p) { ArenaGame g = games.gameOf(p.getUniqueId()); if (g != null && g.active()) e.setCancelled(true); }
+        if (e.getEntity() instanceof Player p) {
+            ArenaGame g = games.gameOf(p.getUniqueId());
+            boolean configuredHunterRegen = g != null && g.active()
+                    && g.role(p.getUniqueId()) == ArenaGame.Role.HUNTER
+                    && getConfig().getBoolean("combat.hunter-respawn.regeneration.enabled", true)
+                    && p.hasPotionEffect(org.bukkit.potion.PotionEffectType.REGENERATION);
+            if (g != null && g.active() && !configuredHunterRegen) e.setCancelled(true);
+        }
     }
     @EventHandler public void death(PlayerDeathEvent e) {
         ArenaGame g = games.gameOf(e.getEntity().getUniqueId());

@@ -16,6 +16,15 @@ settings:
   clear-inventory-on-join: true
   restore-players-after-game: true
 
+# Respawn seguro do procurador após morrer durante o PvP.
+# O jogador sempre volta ao hunter-spawn da arena; a regeneração é opcional.
+combat:
+  hunter-respawn:
+    regeneration:
+      enabled: true
+      duration-seconds: 4
+      amplifier: 1
+
 # Pontuação por jogador. Os valores ficam salvos em points.yml (por UUID) e podem ser
 # lidos por placeholders em holograms (FancyHolograms) e no TAB:
 #   %esconde_points%              -> pontos do próprio jogador

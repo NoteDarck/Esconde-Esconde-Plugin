@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.13 corrige o respawn do procurador após morte no PvP: ele volta ao `hunter-spawn` configurado na arena, mantém a função e pode receber regeneração temporária configurável. O livro de estatísticas agora também mostra vitórias e derrotas separadas como procurador e como escondedor.
+
 A versão 1.4.12 adiciona o livro de estatísticas da arena atual. O comando `/esconde estatisticas` (também disponível como `/esconde estatística`, `/esconde estatísticas` e `/esconde stats`) abre um livro com o estado da partida, rodada, tempo, jogadores, equipes, pontuação e vitórias pessoais. O item configurável `stats-book` é entregue somente a jogadores e espectadores dentro de uma arena.
 
 A versão 1.4.11 mantém a integração estável com o TAB usando o PlaceholderAPI para resolver os placeholders de nick, prefixo e equipe. O hook direto por reflexão introduzido na 1.4.10 foi removido porque podia conflitar com o próprio TAB e fazer o nick desaparecer ou deixar de atualizar.
@@ -32,7 +34,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.12-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.13-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -215,6 +217,17 @@ points:
   per-round-win: 3
   # Bônus extra para o time que venceu a partida inteira (0 desativa).
   per-game-win: 0
+```
+
+As vitórias e derrotas por função também ficam salvas no mesmo `points.yml`. Elas são registradas por rodada usando a função que o jogador tinha no início da rodada, mesmo que um escondedor capturado vire procurador antes do fim. Para configurar a regeneração após a morte de um procurador:
+
+```yaml
+combat:
+  hunter-respawn:
+    regeneration:
+      enabled: true
+      duration-seconds: 4
+      amplifier: 1
 ```
 
 ### Placeholders (PlaceholderAPI)
@@ -533,6 +546,17 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.13
+
+O release compilado está em `release/Esconde-Esconde-1.4.13-paper-26.2-release.jar`.
+
+### Respawn e estatísticas por função
+
+- O procurador morto durante o PvP reaparece no `hunter-spawn` configurado, com teleporte de segurança após o respawn vanilla.
+- Adicionada regeneração temporária configurável para o procurador após o respawn.
+- O livro agora exibe vitórias e derrotas separadas como procurador e como escondedor.
+- Os resultados são registrados por rodada usando a função exercida no início da rodada.
 
 ## Release 1.4.12
 

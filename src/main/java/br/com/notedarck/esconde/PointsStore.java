@@ -20,6 +20,10 @@ public final class PointsStore {
     private final File file;
     private final Map<UUID, Integer> points = new HashMap<>();
     private final Map<UUID, Integer> wins = new HashMap<>();
+    private final Map<UUID, Integer> hunterWins = new HashMap<>();
+    private final Map<UUID, Integer> hunterLosses = new HashMap<>();
+    private final Map<UUID, Integer> hiderWins = new HashMap<>();
+    private final Map<UUID, Integer> hiderLosses = new HashMap<>();
     private final Map<UUID, String> names = new HashMap<>();
 
     PointsStore(EscondeEscondePlugin plugin) {
@@ -36,7 +40,7 @@ public final class PointsStore {
     public int perGameWin() { return Math.max(0, plugin.getConfig().getInt("points.per-game-win", 0)); }
 
     private void load() {
-        points.clear(); wins.clear(); names.clear();
+        points.clear(); wins.clear(); hunterWins.clear(); hunterLosses.clear(); hiderWins.clear(); hiderLosses.clear(); names.clear();
         if (!file.exists()) return;
         YamlConfiguration data = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection section = data.getConfigurationSection("players");
@@ -46,6 +50,10 @@ public final class PointsStore {
             try { id = UUID.fromString(key); } catch (IllegalArgumentException e) { continue; }
             points.put(id, Math.max(0, section.getInt(key + ".points", 0)));
             wins.put(id, Math.max(0, section.getInt(key + ".wins", 0)));
+            hunterWins.put(id, Math.max(0, section.getInt(key + ".hunter-wins", 0)));
+            hunterLosses.put(id, Math.max(0, section.getInt(key + ".hunter-losses", 0)));
+            hiderWins.put(id, Math.max(0, section.getInt(key + ".hider-wins", 0)));
+            hiderLosses.put(id, Math.max(0, section.getInt(key + ".hider-losses", 0)));
             String name = section.getString(key + ".name");
             if (name != null && !name.isBlank()) names.put(id, name);
         }
@@ -53,6 +61,10 @@ public final class PointsStore {
 
     public int points(UUID id) { return id == null ? 0 : points.getOrDefault(id, 0); }
     public int wins(UUID id) { return id == null ? 0 : wins.getOrDefault(id, 0); }
+    public int hunterWins(UUID id) { return id == null ? 0 : hunterWins.getOrDefault(id, 0); }
+    public int hunterLosses(UUID id) { return id == null ? 0 : hunterLosses.getOrDefault(id, 0); }
+    public int hiderWins(UUID id) { return id == null ? 0 : hiderWins.getOrDefault(id, 0); }
+    public int hiderLosses(UUID id) { return id == null ? 0 : hiderLosses.getOrDefault(id, 0); }
     public String name(UUID id) { return id == null ? "" : names.getOrDefault(id, id.toString()); }
 
     /** Soma pontos a um jogador. */
@@ -71,6 +83,18 @@ public final class PointsStore {
         names.put(id, p.getName());
         wins.merge(id, 1, Integer::sum);
         if (pointsAmount > 0) points.merge(id, pointsAmount, Integer::sum);
+        save();
+    }
+
+    /** Registra o resultado da rodada considerando a função exercida no início dela. */
+    public void addRoleResult(Player p, ArenaGame.Role role, boolean won) {
+        if (p == null || role == null) return;
+        UUID id = p.getUniqueId();
+        names.put(id, p.getName());
+        Map<UUID, Integer> target;
+        if (role == ArenaGame.Role.HUNTER) target = won ? hunterWins : hunterLosses;
+        else target = won ? hiderWins : hiderLosses;
+        target.merge(id, 1, Integer::sum);
         save();
     }
 
@@ -99,10 +123,18 @@ public final class PointsStore {
         YamlConfiguration out = new YamlConfiguration();
         Set<UUID> all = new HashSet<>(points.keySet());
         all.addAll(wins.keySet());
+        all.addAll(hunterWins.keySet());
+        all.addAll(hunterLosses.keySet());
+        all.addAll(hiderWins.keySet());
+        all.addAll(hiderLosses.keySet());
         for (UUID id : all) {
             out.set("players." + id + ".name", names.getOrDefault(id, id.toString()));
             out.set("players." + id + ".points", points.getOrDefault(id, 0));
             out.set("players." + id + ".wins", wins.getOrDefault(id, 0));
+            out.set("players." + id + ".hunter-wins", hunterWins.getOrDefault(id, 0));
+            out.set("players." + id + ".hunter-losses", hunterLosses.getOrDefault(id, 0));
+            out.set("players." + id + ".hider-wins", hiderWins.getOrDefault(id, 0));
+            out.set("players." + id + ".hider-losses", hiderLosses.getOrDefault(id, 0));
         }
         try {
             if (!plugin.getDataFolder().exists() && !plugin.getDataFolder().mkdirs())

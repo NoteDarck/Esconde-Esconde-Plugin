@@ -70,6 +70,14 @@ public final class ArenaManager {
             config.set("settings.config-version", 6);
             plugin.saveConfig();
         }
+        if (version < 7) {
+            // 1.4.13: respawn seguro do procurador e regeneração opcional após a morte.
+            if (!config.contains("combat.hunter-respawn.regeneration.enabled")) config.set("combat.hunter-respawn.regeneration.enabled", true);
+            if (!config.contains("combat.hunter-respawn.regeneration.duration-seconds")) config.set("combat.hunter-respawn.regeneration.duration-seconds", 4);
+            if (!config.contains("combat.hunter-respawn.regeneration.amplifier")) config.set("combat.hunter-respawn.regeneration.amplifier", 1);
+            config.set("settings.config-version", 7);
+            plugin.saveConfig();
+        }
     }
     private boolean isEmptyArena(String id) {
         FileConfiguration config = config();
