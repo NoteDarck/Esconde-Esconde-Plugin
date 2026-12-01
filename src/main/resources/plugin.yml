@@ -1,10 +1,10 @@
 name: Esconde-Esconde
-version: 1.4.10
+version: 1.4.11
 main: br.com.notedarck.esconde.EscondeEscondePlugin
 api-version: '26.2'
 author: NoteDarck
 description: Minigame de esconde-esconde com arenas múltiplas e rodadas.
-softdepend: [PlaceholderAPI, TAB]
+softdepend: [PlaceholderAPI]
 commands:
   esconde:
     description: Controla o minigame de esconde-esconde.

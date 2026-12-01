@@ -44,10 +44,6 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
             new EscondePlaceholderExpansion(this).register();
             getLogger().info("PlaceholderAPI detectado: %esconde_players_<arena>% registrado.");
         }
-        if (getServer().getPluginManager().getPlugin("TAB") != null) {
-            if (new TabHook(this).register())
-                getLogger().info("TAB detectado: %esconde_...% registrado direto no TAB (não precisa do PlaceholderAPI).");
-        }
         getLogger().info("Esconde-Esconde " + getDescription().getVersion() + " ativado com gerenciamento transacional de sessões.");
     }
 
