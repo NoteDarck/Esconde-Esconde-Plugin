@@ -57,7 +57,7 @@ items:
   hider-firework:
     enabled: true
     material: FIREWORK_ROCKET
-    amount: 2
+    amount: 1
     name: '&cFogos do Escondedor'
     slot: 2
     allow-move: false

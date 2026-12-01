@@ -282,7 +282,6 @@ public final class ArenaGame {
     public void onFireworkUsed(Player p) {
         if (p == null || role(p.getUniqueId()) != Role.HIDER) return;
         fireworkTimers.put(p.getUniqueId(), arena.fireworkIntervalSeconds());
-        removeConfiguredItem(p, "hider-firework");
         if (p.isGlowing()) { p.setGlowing(false); p.sendActionBar("§aVocê usou fogos e ficou invisível novamente."); }
     }
     /** Marca o procurador morto em combate para reaparecer no spawn de procurador, mantendo a função. */

@@ -2,7 +2,7 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
-A versão 1.4.13 corrige o respawn do procurador após morte no PvP: ele volta ao `hunter-spawn` configurado na arena, mantém a função e pode receber regeneração temporária configurável. O livro de estatísticas agora também mostra vitórias e derrotas separadas como procurador e como escondedor.
+A versão 1.4.14 corrige o respawn do procurador após morte no PvP: ele volta ao `hunter-spawn` configurado na arena, mantém a função e pode receber regeneração temporária configurável. O livro de estatísticas agora também mostra vitórias e derrotas separadas como procurador e como escondedor.
 
 A versão 1.4.12 adiciona o livro de estatísticas da arena atual. O comando `/esconde estatisticas` (também disponível como `/esconde estatística`, `/esconde estatísticas` e `/esconde stats`) abre um livro com o estado da partida, rodada, tempo, jogadores, equipes, pontuação e vitórias pessoais. O item configurável `stats-book` é entregue somente a jogadores e espectadores dentro de uma arena.
 
@@ -34,7 +34,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.13-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.14-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -547,9 +547,9 @@ A auditoria confirmou que o projeto já possui arenas independentes, persistênc
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
 
-## Release 1.4.13
+## Release 1.4.14
 
-O release compilado está em `release/Esconde-Esconde-1.4.13-paper-26.2-release.jar`.
+O release compilado está em `release/Esconde-Esconde-1.4.14-paper-26.2-release.jar`.
 
 ### Respawn e estatísticas por função
 
@@ -733,3 +733,17 @@ Use `[PROXY]` apenas quando `mario`, `dory` e os demais destinos forem servidore
 Antes de cada rodada, os jogadores veem uma roleta visual em uma tela de inventário. A lã verde representa `ESCONDEDOR` e a lã vermelha representa `PEGADOR`; a lã central alterna durante alguns instantes antes de revelar a função sorteada. A interface é bloqueada durante o sorteio e fecha automaticamente antes do jogador ser teleportado para o spawn da sua função.
 
 O comando `/esconde entrar` agora prioriza arenas habilitadas, prontas e que já tenham jogadores aguardando. Entre essas arenas, escolhe a que tem mais jogadores, mantendo as configurações existentes de mínimo, máximo, auto-start, pontos e regras da arena. Se não houver nenhuma arena aguardando com jogadores, ele usa uma arena vazia válida; se só houver partidas em andamento, segue as regras de entrada como espectador.
+
+## Fogos de artifício infinitos
+
+O item `hider-firework` agora funciona como um item reutilizável. O plugin cancela o consumo vanilla e dispara o efeito manualmente, portanto o escondedor pode usar o mesmo foguete repetidamente enquanto a mecânica de fogos estiver habilitada na arena.
+
+```yaml
+hider-firework:
+  enabled: true
+  material: FIREWORK_ROCKET
+  amount: 1
+  slot: 2
+```
+
+O uso ainda reinicia o contador configurado em `firework-interval-seconds` e remove o efeito `GLOWING` quando aplicável.
