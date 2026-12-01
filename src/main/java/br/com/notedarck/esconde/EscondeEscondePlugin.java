@@ -15,7 +15,10 @@ import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -131,6 +134,48 @@ public final class EscondeEscondePlugin extends JavaPlugin implements Listener {
     }
     private String replacePlaceholders(String text, Player player, ArenaGame game) {
         return text.replace("%player%", player.getName()).replace("%arena%", game == null ? "" : game.id());
+    }
+
+    public void openStatisticsBook(Player player) {
+        if (player == null) return;
+        ArenaGame game = games.gameOf(player.getUniqueId());
+        if (game == null) {
+            player.sendMessage(color("&cVocê só pode abrir as estatísticas dentro de uma arena."));
+            return;
+        }
+        ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
+        BookMeta meta = (BookMeta) book.getItemMeta();
+        if (meta == null) return;
+        meta.setTitle("§6Estatísticas");
+        meta.setAuthor("Esconde-Esconde");
+        ArenaGame.Role role = game.role(player.getUniqueId());
+        String roleText = role == ArenaGame.Role.HUNTER ? "§cPEGADOR" : role == ArenaGame.Role.HIDER ? "§aESCONDEDOR" : "§7ESPECTADOR";
+        meta.setPages(
+                "§0§lESTATÍSTICAS\n\n" +
+                        "§8Arena: §0" + game.id() + "\n" +
+                        "§8Estado: §0" + game.stateLabel() + "\n" +
+                        "§8Rodada: §0" + game.round() + "/" + game.totalRounds() + "\n" +
+                        "§8Tempo: §0" + formatBookTime(game.remainingSeconds()) + "\n\n" +
+                        "§8Jogadores: §0" + game.players() + "\n" +
+                        "§8Espectadores: §0" + game.spectators() + "\n" +
+                        "§cProcuradores: §0" + game.hunters() + "\n" +
+                        "§aEscondedores: §0" + game.hiders(),
+                "§0§lSEU PERFIL\n\n" +
+                        "§8Jogador: §0" + player.getName() + "\n" +
+                        "§8Função: " + roleText + "\n\n" +
+                        "§0§lPLACAR DA PARTIDA\n\n" +
+                        "§cVitórias dos procuradores: §0" + game.hunterWins() + "\n" +
+                        "§aVitórias dos escondedores: §0" + game.hiderWins() + "\n\n" +
+                        "§6Suas estatísticas\n" +
+                        "§8Pontos: §0" + points.points(player.getUniqueId()) + "\n" +
+                        "§8Vitórias: §0" + points.wins(player.getUniqueId())
+        );
+        book.setItemMeta(meta);
+        player.openBook(book);
+    }
+
+    private String formatBookTime(int seconds) {
+        return String.format("%02d:%02d", Math.max(0, seconds) / 60, Math.max(0, seconds) % 60);
     }
 
     @EventHandler public void quit(PlayerQuitEvent e) { games.onQuit(e.getPlayer()); }

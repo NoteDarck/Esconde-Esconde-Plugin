@@ -2,6 +2,8 @@
 
 Minigame de Esconde-Esconde para **Paper 26.2**, inspirado no formato clássico do TazerCraft: um ou mais procuradores são sorteados, os escondedores ganham tempo para encontrar um esconderijo, e cada captura transforma o jogador em procurador.
 
+A versão 1.4.12 adiciona o livro de estatísticas da arena atual. O comando `/esconde estatisticas` (também disponível como `/esconde estatística`, `/esconde estatísticas` e `/esconde stats`) abre um livro com o estado da partida, rodada, tempo, jogadores, equipes, pontuação e vitórias pessoais. O item configurável `stats-book` é entregue somente a jogadores e espectadores dentro de uma arena.
+
 A versão 1.4.11 mantém a integração estável com o TAB usando o PlaceholderAPI para resolver os placeholders de nick, prefixo e equipe. O hook direto por reflexão introduzido na 1.4.10 foi removido porque podia conflitar com o próprio TAB e fazer o nick desaparecer ou deixar de atualizar.
 
 A versão 1.4.9 adiciona **pontuação por jogador**: quem vence a rodada ganha pontos, salvos em `points.yml` por UUID e disponíveis para **holograms (FancyHolograms)** e para o **TAB** via placeholders (`%esconde_points%`, `%esconde_points_<jogador>%`, `%esconde_wins%`, `%esconde_top_1_name%`/`%esconde_top_1_points%`). Também expõe `%esconde_tagprefix%` e `%esconde_hide_nametag%` para o TAB cuidar dos prefixos `[PEGADOR]`/`[ESCONDEDOR]` e de esconder o nick, sem o plugin brigar pelo scoreboard.
@@ -30,7 +32,7 @@ A versão 1.4.1 corrigiu o `/esconde reload` (passou a reler de fato o `config.y
 
 ## Instalação
 
-Copie `release/Esconde-Esconde-1.4.11-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
+Copie `release/Esconde-Esconde-1.4.12-paper-26.2-release.jar` para `plugins/` e inicie o servidor. A configuração fica em `plugins/Esconde-Esconde/config.yml`.
 
 ## Cadastrando uma arena
 
@@ -254,6 +256,7 @@ O FancyHolograms atualiza os placeholders conforme o intervalo de refresh do Pla
 | `/esconde entrar [arena]` | Entra na fila da arena. Sem nome usa a primeira arena habilitada. | `esconde.join` | `/esconde entrar escola` |
 | `/esconde sair` | Sai da arena atual. | `esconde.join` | `/esconde sair` |
 | `/esconde status [arena]` | Lista partidas ou mostra o estado de uma arena. | `esconde.player` | `/esconde status escola` |
+| `/esconde estatisticas` | Abre o livro com as estatísticas da arena atual; exige estar em uma arena. | `esconde.player` | `/esconde estatisticas` |
 | `/esconde time listar [arena]` | Mostra os times (procuradores e escondedores) da partida. | `esconde.player` | `/esconde time listar escola` |
 | `/esconde time definir <jogador> <escondedor\|procurador> [arena]` | Força a função de um jogador durante a partida. | `esconde.admin` | `/esconde time definir Steve escondedor` |
 | `/esconde versao` | Mostra a versão do plugin e o link do GitHub. | `esconde.player` | `/esconde versao` |
@@ -376,6 +379,8 @@ Ações disponíveis:
 - `[RETURN]`: teleporta para o ponto `exit` da arena ou, se não existir, para o `lobby`.
 
 Os placeholders `%player%` e `%arena%` podem ser usados nas ações. Para alterar outros itens, edite `hunter-weapon`, `hider-weapon`, `hider-teleport`, `hider-firework`, `spectator-next`, `spectator-lobby`, além das peças de armadura. Depois de editar, use `/esconde reload`.
+
+O item `stats-book` é um `WRITTEN_BOOK` entregue automaticamente ao entrar como jogador ou espectador e novamente quando a rodada é preparada. Ele executa `/esconde estatisticas` ao clicar e não fica disponível fora da arena. O nome, slot, lore e demais opções podem ser alterados no `items.yml`.
 
 `allow-move: false` impede mover o item pelo inventário durante a arena; `allow-drop: false` impede jogá-lo no chão. Para desativar qualquer item, use `enabled: false`. Itens de combate sem `actions` preservam o comportamento especial do plugin, como a pérola de translocação e os fogos.
 
@@ -528,6 +533,17 @@ A saída `/esconde sair` usa o mesmo fluxo para participantes e espectadores. `P
 A auditoria confirmou que o projeto já possui arenas independentes, persistência no `config.yml`, migração do schema legado, itens identificados por `PersistentDataContainer` e atualização por arena. Foram corrigidos o risco de associação após a mutação da arena, a seleção que concentrava jogadores na arena mais cheia, a ausência de tratamento para kick/desligamento e a possibilidade de reload apagar o índice de sessões.
 
 A entrada de espectadores agora entrega os itens `spectator-next` (bússola, entra na próxima arena sorteada) e `spectator-lobby` (cama, sai e volta ao lobby), ambos configuráveis em `items.yml`. A partir da 1.4.5 o espectador entra no modo `SPECTATOR` real, o que garante atravessar blocos, voar livremente e acompanhar jogadores pelo clique. Como o modo `SPECTATOR` ignora cliques de itens em alguns clientes (e o Bedrock/Geyser tem suporte limitado ao "seguir" jogador), o caminho **confiável** de controle do espectador é por comando: `/esconde sair` e `/esconde entrar <arena>`. Ainda não existe a GUI própria de seleção de jogadores nem scoreboard separado de espectador. Também não há persistência em disco de snapshots durante uma queda abrupta do servidor; após uma queda, o estado de um jogador desconectado não pode ser recuperado pelo plugin.
+
+## Release 1.4.12
+
+O release compilado está em `release/Esconde-Esconde-1.4.12-paper-26.2-release.jar`.
+
+### Livro de estatísticas
+
+- Adicionado `/esconde estatisticas`, com aliases `/esconde estatística`, `/esconde estatísticas` e `/esconde stats`.
+- O livro mostra arena, estado, rodada, tempo restante, jogadores, espectadores, procuradores, escondedores, função do jogador, pontos e vitórias.
+- Adicionado o item configurável `stats-book` em `items.yml`, entregue somente durante a permanência em uma arena e restaurado após a preparação da rodada.
+- Fora de uma arena, o comando informa que o jogador precisa entrar em uma arena.
 
 ## Release 1.4.11
 

@@ -56,6 +56,12 @@ public final class ArenaGame {
     public boolean contains(UUID id) { return players.contains(id); }
     public boolean containsSpectator(UUID id) { return spectators.contains(id); }
     public Role role(UUID id) { return roles.get(id); }
+    public int round() { return round; }
+    public int totalRounds() { return arena.rounds(); }
+    public int remainingSeconds() { return Math.max(0, remaining); }
+    public int hiderWins() { return hiderWins; }
+    public int hunterWins() { return hunterWins; }
+    public String stateLabel() { return stateName(); }
     public boolean arenaInside(Location location) { return arena.inside(location); }
     public int hiders() { return (int) roles.values().stream().filter(r -> r == Role.HIDER).count(); }
     public int hunters() { return (int) roles.values().stream().filter(r -> r == Role.HUNTER).count(); }
@@ -75,6 +81,7 @@ public final class ArenaGame {
             if (plugin.getConfig().getBoolean("settings.clear-inventory-on-join", true)) p.getInventory().clear();
             if (!p.teleport(arena.lobby())) throw new IllegalStateException("teleporte para o lobby retornou false");
             plugin.items().give(p, "exit");
+            plugin.items().give(p, "stats-book");
             plugin.msg(p, "joined", Map.of("arena", arena.id(), "players", String.valueOf(players.size())));
             if (arena.autoStart() && players.size() >= arena.minPlayers()) {
                 state = State.STARTING;
@@ -109,6 +116,7 @@ public final class ArenaGame {
             if (!p.teleport(arena.spectatorSpawn())) throw new IllegalStateException("teleporte para o spawn de espectador retornou false");
             plugin.items().give(p, "spectator-next");
             plugin.items().give(p, "spectator-lobby");
+            plugin.items().give(p, "stats-book");
             p.sendMessage(plugin.color("§aVocê entrou como espectador da arena §f" + arena.id() + "§a."));
             p.sendMessage(plugin.color("§7Você atravessa blocos e pode clicar em um jogador para acompanhá-lo. Para sair use §f/esconde sair§7; para trocar de mapa use §f/esconde entrar <arena>§7."));
             return true;
@@ -338,6 +346,7 @@ public final class ArenaGame {
             if (arena.translocation()) plugin.items().give(p, "hider-teleport");
             if (arena.fireworks()) plugin.items().give(p, "hider-firework");
         }
+        plugin.items().give(p, "stats-book");
     }
     private void setArmor(Player p, String team) {
         p.getInventory().setHelmet(plugin.items().create(team + "-helmet"));

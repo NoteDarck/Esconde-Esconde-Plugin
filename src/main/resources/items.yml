@@ -94,6 +94,21 @@ items:
       - '[RETURN]'
       - '[COMMAND] spawn'
 
+  stats-book:
+    enabled: true
+    material: WRITTEN_BOOK
+    amount: 1
+    name: '&6Estatísticas da arena'
+    lore:
+      - '&7Clique para ver as estatísticas'
+      - '&7da partida atual.'
+    slot: 7
+    allow-move: false
+    allow-drop: false
+    click: ANY
+    actions:
+      - '[COMMAND] esconde estatisticas'
+
   hunter-helmet:
     enabled: true
     material: LEATHER_HELMET

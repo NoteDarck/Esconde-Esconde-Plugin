@@ -38,6 +38,11 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§7GitHub: §fhttps://github.com/NoteDarck/Esconde-Esconde-Plugin");
             return true;
         }
+        if (sub.equals("estatisticas") || sub.equals("estatística") || sub.equals("estatísticas") || sub.equals("stats")) {
+            Player target = player(sender);
+            if (target != null) plugin.openStatisticsBook(target);
+            return true;
+        }
         if (sub.equals("arena") || sub.equals("mapa")) return arenaCommand(sender, args);
         if (sub.equals("time") || sub.equals("times") || sub.equals("team") || sub.equals("equipes")) return teamCommand(sender, args);
         if (!sender.hasPermission("esconde.admin")) { plugin.msg(sender, "no-permission", Map.of()); return true; }
@@ -219,6 +224,7 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§f/esconde entrar [arena|sorteado] §7- entrar ou trocar de arena");
         sender.sendMessage("§f/esconde sair §7- sair da arena atual");
         sender.sendMessage("§f/esconde status [arena] §7- ver partidas");
+        sender.sendMessage("§f/esconde estatisticas §7- abrir o livro de estatísticas da arena");
         sender.sendMessage("§f/esconde time listar [arena] §7- ver os times da arena");
         sender.sendMessage("§f/esconde versao §7- versão do plugin e link do GitHub");
         sender.sendMessage("§f/esconde ajuda §7- mostrar esta ajuda");
@@ -227,7 +233,7 @@ public final class EscondeCommand implements CommandExecutor, TabCompleter {
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "time", "versao", "ajuda", "arena", "iniciar", "parar", "reload");
+        List<String> subs = List.of("entrar", "sorteado", "sair", "status", "estatisticas", "stats", "time", "versao", "ajuda", "arena", "iniciar", "parar", "reload");
         if (args.length == 1) return subs.stream().filter(x -> x.startsWith(args[0].toLowerCase())).toList();
         if (args[0].equalsIgnoreCase("time") || args[0].equalsIgnoreCase("team") || args[0].equalsIgnoreCase("times") || args[0].equalsIgnoreCase("equipes")) {
             if (args.length == 2) return List.of("listar", "definir");
